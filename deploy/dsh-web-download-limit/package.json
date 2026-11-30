@@ -1,0 +1,17 @@
+{
+  "name": "@local/dsh-web-download-limit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Raise DSH Web whole-file downloads to 256 MiB without changing authentication or paged reads.",
+  "license": "MIT",
+  "engines": { "dsh": "0.2.2-rc.5" },
+  "exports": {
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

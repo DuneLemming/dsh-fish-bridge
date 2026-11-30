@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Web downloads up to 256 MiB",
+    "description": "Set workspace whole-file reads and downloads in this profile to 256 MiB (268435456 bytes). Authentication, file access and paged-read limits remain unchanged. Large files use browser and server memory; disable this bundle to restore the original limit."
+  }
+}

@@ -1,0 +1,5 @@
+# Configuration only: preserve all other workspace-files defaults.
+- id: workspace-files
+  name: '@deepseek-ai/dsh-api-workspace-files'
+  config:
+    maxFileBytes: 268435456
