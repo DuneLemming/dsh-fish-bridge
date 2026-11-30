@@ -1,0 +1,48 @@
+MIT License
+
+Copyright (c) 2026 Fish Desktop contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Character assets and character-derived works are NOT covered by this MIT
+license. They include:
+- The three unchanged animations in assets/webm/:
+  东张西望.webm, 写代码.webm, 原地小憩沉眠.webm
+- The character-derived icon at assets/icon.png, including its packaged forms.
+- Character-containing showcase screenshots under the repository's docs/assets/.
+
+These assets and derivatives are subject to CC BY-NC-SA 4.0
+(attribution, noncommercial, share alike):
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Animation/upstream project author: PC2005-cloud; animations from dsh-pet@0.4.9:
+https://github.com/PC2005-cloud/dsh-pet
+Character prototype "溟月": 上善无形 https://space.bilibili.com/4456176
+DeepSeek maid whale-girl design: ZipZipPipe https://space.bilibili.com/4168597
+Original character authorization: https://www.bilibili.com/opus/1247156596114456581
+The character is community-created and is not an official DeepSeek character.
+Derived icon and showcase images: Fish Bridge contributors, based on the
+character credited above. Cropping, transparency edits, format conversion,
+and inclusion in a UI do not make these works MIT-licensed.
+
+Redistribution must retain the source links, attribution, and applicable
+CC BY-NC-SA 4.0 terms. A Windows package containing these assets is not an
+entirely MIT-licensed product for commercial redistribution. The MIT license
+applies to the client code, not to the character assets or their derivatives.
+No upstream host, chat, persona, prompt, or model code is included.

@@ -1,0 +1,89 @@
+(() => {
+  const errorLabels = {
+    SETUP_REQUIRED: '请先在设置中填写 HTTPS 地址和 API Key。',
+    NOT_CONFIGURED: '尚未配置连接，请先打开设置。',
+    INVALID_THEME: '主题配置无效，仅支持明亮或深色。',
+    INVALID_FONT_SIZE: '字号配置无效，仅支持小、中、大三档。',
+    INVALID_URL: '地址必须使用 HTTPS、以 / 结尾，且不含账号、查询参数或片段。',
+    INVALID_KEY: '密钥需为 16–4096 个合法 Bearer 字符，不含 Bearer 前缀、空格或换行。',
+    INVALID_TEXT: '请输入 1–4000 字符的非空消息。',
+    AUTH_REJECTED: '鉴权被拒绝，请在设置中核实地址并轮换密钥。',
+    NETWORK_ERROR: '网络或 TLS 连接失败，正在重连。不会自动重发消息。',
+    TIMEOUT: '请求超时，正在重试读取。不会自动重发消息。',
+    HTTP_ERROR: '服务端请求失败，请检查服务状态。',
+    INVALID_RESPONSE: '服务端响应不符合接口约定，请检查服务端版本。',
+    HISTORY_RESYNC: '历史游标已过期，已重新读取近期历史；未重发消息。',
+    SESSION_RESYNC: '服务端会话已变化，已同步当前会话。',
+    OUTCOME_UNKNOWN: '发送结果待核实。仅查询原请求，请勿重复提交。',
+    REQUEST_NOT_FOUND: '服务端暂未找到原请求，仍锁定发送；请联系管理员核实。',
+    BUSY_NOT_SUBMITTED: '服务端忙碌，本次未提交，草稿已保留。',
+    SUBMISSION_REJECTED: '服务端拒绝提交，草稿已保留。',
+    PENDING_ENDPOINT_CHANGE: '存在待确认请求，不能更换地址；可为原地址轮换密钥。',
+    NOT_CONNECTED: '尚未连接，消息未提交。',
+    BUSY: '服务端忙碌或请求待确认，消息未提交。',
+    REQUEST_FAILED: '原请求执行失败，请检查服务端。',
+    RESPONSE_TOO_LARGE: '响应超过 32 MiB 上限，未将截断内容当作完整回复。',
+    CURSOR_AHEAD: '本地游标领先于服务端，同步已停止，请核实是否恢复了旧备份。',
+    ANIMATION_PLAY_FAILED: '动画无法播放，请检查本地素材。',
+    ANIMATION_FILE_INVALID: '动画素材缺失或损坏，请重新核对安装包。',
+    LOCAL_ERROR: '本地操作失败，请重试或检查客户端状态。'
+  };
+  const requestLabels = {
+    submitting: '正在提交', accepted: '已接收', running: '处理中', completed: '已完成',
+    failed: '执行失败', uncertain: '结果待核实', rejected: '未提交'
+  };
+
+  function setText(element, text) {
+    if (element.textContent !== text) element.textContent = text;
+  }
+
+  function applyTheme(theme) {
+    if (theme !== 'light' && theme !== 'dark') throw new Error('INVALID_THEME');
+    document.documentElement.dataset.theme = theme;
+  }
+
+  function applyFontSize(fontSize) {
+    if (!['small', 'medium', 'large'].includes(fontSize)) throw new Error('INVALID_FONT_SIZE');
+    document.documentElement.dataset.fontSize = fontSize;
+  }
+
+  function showNotice(element, code) {
+    element.hidden = code === null;
+    setText(element, code === null ? '' : Object.hasOwn(errorLabels, code) ? errorLabels[code] : errorLabels.LOCAL_ERROR);
+  }
+
+  function getStatus(state) {
+    if (!state.configured) return '等待配置';
+    if (!state.connected) return '离线 · 状态未知';
+    if (state.pendingRequestId !== null && !state.busy) return '请求待核实';
+    return state.busy ? '正在处理' : '已连接';
+  }
+
+  function getRequestStatus(status) {
+    return requestLabels[status];
+  }
+
+  async function runAction(action, showError) {
+    try {
+      const result = await action();
+      if (!result.ok) showError(result.code);
+      return result;
+    } catch {
+      showError('LOCAL_ERROR');
+      return { ok: false, code: 'LOCAL_ERROR' };
+    }
+  }
+
+  function observeState(renderState, showError) {
+    let receivedState = false;
+    window.fish.onState(state => {
+      receivedState = true;
+      renderState(state);
+    });
+    runAction(() => window.fish.getSnapshot(), showError).then(result => {
+      if (result.ok && !receivedState) renderState(result.data);
+    });
+  }
+
+  window.fishUI = Object.freeze({ setText, applyTheme, applyFontSize, showNotice, getStatus, getRequestStatus, runAction, observeState });
+})();

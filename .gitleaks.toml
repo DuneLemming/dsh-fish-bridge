@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "fish-bridge-key"
+description = "Fish bridge Bearer key"
+regex = '''fish_[A-Za-z0-9_-]{43}'''
+keywords = ["fish_"]

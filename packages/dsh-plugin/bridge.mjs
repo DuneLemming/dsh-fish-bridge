@@ -1,0 +1,126 @@
+import { randomUUID } from 'node:crypto';
+import { ACTIVE, extractText, failRequest, hashText, validateMessage } from './validation.mjs';
+import { describeRequest } from './store.mjs';
+
+export function createBridge(ctx, config, adapter, store, tracker) {
+  let submitting = false;
+  let fault = null;
+  let lastSessionId = null;
+
+  function requireHome() {
+    if (fault) failRequest(503, 'bridge_unhealthy');
+    const home = adapter.readHome();
+    if (home.sessionId !== lastSessionId) {
+      store.appendEvent(`home:${randomUUID()}`, { kind: 'session', sessionId: home.sessionId });
+      lastSessionId = home.sessionId;
+    }
+    return home;
+  }
+
+  function recordFailure(error) {
+    if (fault) return;
+    fault = error;
+    ctx.logger.error(`fish-bridge: ${error.code || error.name}; 适配器已停止接收请求`);
+  }
+
+  function observeEvent(session, event) {
+    try {
+      if (!adapter.isSessionCandidate(session)) return;
+      const home = requireHome();
+      const relevant = session.id === home.sessionId || store.listUnsettled().some(item => item.sessionId === session.id);
+      if (!relevant) return;
+      tracker.observeEvent(session.id, event, session.id === home.sessionId);
+    } catch (error) {
+      if (error.code !== 'fish_home_unavailable') recordFailure(error);
+    }
+  }
+
+  function expireRequests() {
+    for (const record of store.listUnsettled()) {
+      if (ACTIVE.has(record.status) && Date.now() - record.createdAt > 15 * 60 * 1000) {
+        store.updateRequest(record.requestId, { status: 'uncertain', error: 'response_timeout' });
+      }
+    }
+  }
+
+  function getStatus() {
+    const home = requireHome();
+    expireRequests();
+    const busy = adapter.getBusy(home.sessionId);
+    return { version: 1, build: '0.2.1', sessionId: home.sessionId,
+      busy: submitting || store.hasActive() || busy, cursor: store.getCursor() };
+  }
+
+  async function getHistory() {
+    const home = requireHome();
+    const snapshot = await adapter.readSession(home.sessionId);
+    const messages = [];
+    for (const event of snapshot.events) {
+      if (event.type !== 'assistant/message' && event.type !== 'user/message') continue;
+      const message = event.type === 'assistant/message' ? event.data.message : event.data;
+      if (message.role === 'user' && !adapter.isHumanMessage(message)) continue;
+      const text = extractText(message);
+      if (text) messages.push({ id: message.id, role: message.role, text });
+    }
+    if (requireHome().sessionId !== home.sessionId) failRequest(409, 'session_rotated');
+    return { sessionId: home.sessionId, messages: messages.slice(-100) };
+  }
+
+  async function submitMessage(body) {
+    validateMessage(body);
+    adapter.validateText(body.text);
+    requireHome();
+    const existing = store.getRequest(body.requestId);
+    if (existing) {
+      if (existing.textHash !== hashText(body.text)) failRequest(409, 'request_id_conflict');
+      return describeRequest(existing);
+    }
+    if (submitting || store.hasActive()) failRequest(409, 'fish_busy');
+    submitting = true;
+    try {
+      return await adapter.withSessionLock(async () => {
+        const home = requireHome();
+        const agent = await adapter.prepareSession(home.sessionId);
+        if (requireHome().sessionId !== home.sessionId) failRequest(409, 'session_rotated');
+        if (adapter.isBusy(agent)) failRequest(409, 'fish_busy');
+        const record = { requestId: body.requestId, textHash: hashText(body.text),
+          sessionId: home.sessionId, rpcId: `fish-bridge-${body.requestId}` };
+        store.insertRequest(record);
+        adapter.declareSource(record.rpcId);
+        try {
+          const result = await adapter.prompt({ rpcId: record.rpcId, sessionId: home.sessionId,
+            text: body.text, timeZone: config.timeZone }, AbortSignal.timeout(15000));
+          if (result.accepted !== true) throw new Error('prompt_not_accepted');
+          if (store.getRequest(body.requestId).status === 'submitting') {
+            store.updateRequest(body.requestId, { status: 'accepted' });
+          }
+        } catch (error) {
+          const current = store.getRequest(body.requestId);
+          if (ACTIVE.has(current.status)) {
+            store.updateRequest(body.requestId, { status: 'uncertain', error: 'admission_uncertain' });
+          }
+          ctx.logger.warn(`fish-bridge: ${body.requestId} admission_uncertain`);
+        }
+        return describeRequest(store.getRequest(body.requestId));
+      });
+    } finally {
+      submitting = false;
+    }
+  }
+
+  function getRequest(requestId) {
+    requireHome();
+    let record = store.getRequest(requestId);
+    if (!record) failRequest(404, 'request_not_found');
+    if (ACTIVE.has(record.status) && Date.now() - record.createdAt > 15 * 60 * 1000) {
+      record = store.updateRequest(requestId, { status: 'uncertain', error: 'response_timeout' });
+    }
+    return describeRequest(record);
+  }
+
+  return { requireHome, recordFailure, observeEvent, getStatus, getHistory, submitMessage, getRequest,
+    getBusy: sessionId => {
+      expireRequests();
+      return sessionId === lastSessionId && (submitting || store.hasActive());
+    } };
+}

@@ -1,0 +1,51 @@
+{
+  "name": "dsh-fish-bridge",
+  "version": "0.2.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DuneLemming/dsh-fish-bridge.git"
+  },
+  "homepage": "https://github.com/DuneLemming/dsh-fish-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/DuneLemming/dsh-fish-bridge/issues"
+  },
+  "description": "为同一条大肥鱼提供桌面及多端原文对话入口",
+  "type": "module",
+  "license": "MIT",
+  "main": "./packages/dsh-plugin/index.mjs",
+  "exports": {
+    ".": "./packages/dsh-plugin/index.mjs",
+    "./client": "./packages/dsh-plugin/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "packages/dsh-plugin/*.mjs",
+    "packages/dsh-plugin/client.js",
+    "packages/dsh-plugin/adapters/",
+    "cordis.patch.yml",
+    "README.md",
+    "README_EN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test packages/dsh-plugin/test/*.test.mjs && node --test apps/desktop/test/*.test.cjs",
+    "test:plugin": "node --test packages/dsh-plugin/test/*.test.mjs",
+    "test:desktop": "node --test apps/desktop/test/*.test.cjs",
+    "generate-key": "node packages/dsh-plugin/generate-key.mjs",
+    "smoke": "node packages/dsh-plugin/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": "0.2.2-rc.1 || 0.2.2-rc.5"
+  },
+  "keywords": ["dsh-plugin", "dsh-fish", "desktop", "bridge"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "inject": ["@deepseek-ai/dsh-client-ui-settings"] }
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@deepseek-ai/dsh": "0.2.2-rc.1 || 0.2.2-rc.5",
+    "@ssamurias/dsh-fish": "1.1.3"
+  }
+}

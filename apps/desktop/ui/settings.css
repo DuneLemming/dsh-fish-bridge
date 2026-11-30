@@ -1,0 +1,33 @@
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--surface); }
+body { padding: 0; }
+.settings-shell { height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 0; border-radius: 0; box-shadow: none; overflow: hidden; }
+.titlebar { padding: 15px 20px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.titlebar h1 { font-size: 17px; }
+.titlebar p { color: var(--muted); margin: 4px 0 0; font-size: 11px; }
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 5px 22px 18px; }
+#notice, .saved-notice { margin-top: 14px; }
+.saved-notice { color: var(--accent); line-height: 1.6; font-size: 12px; }
+.settings-section { padding: 18px 0; border-bottom: 1px solid var(--border); }
+h2 { margin: 0; font-size: 13px; font-weight: 650; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#connection-status { font-size: 10px; color: var(--muted); }
+.section-intro { font-size: 11px; color: var(--muted); line-height: 1.6; margin: 7px 0 12px; }
+label { display: block; font-size: 12px; margin: 14px 0 7px; }
+#key-status { font-size: 10px; margin-left: 4px; }
+input { font-size: 12px; }
+.field-hint { color: var(--muted); font-size: 10px; line-height: 1.7; margin: 7px 0 12px; }
+#configure { margin-top: 1px; font-size: 12px; }
+.appearance-section { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.appearance-section .section-intro { margin-bottom: 0; }
+.theme-options, .font-options { display: flex; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: var(--subtle); gap: 3px; }
+.theme-options button, .font-options button { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 8px; font-size: 12px; }
+.theme-options button[aria-pressed="true"], .font-options button[aria-pressed="true"] { background: var(--panel); border-color: var(--border); color: var(--accent); }
+summary { font-size: 12px; cursor: pointer; }
+dl { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; margin: 18px 0; font-size: 11px; line-height: 1.6; }
+dt { color: var(--muted); }
+dd { margin: 0; user-select: text; overflow-wrap: anywhere; }
+.credits p { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.source-url { user-select: text; overflow-wrap: anywhere; font-size: 10px; }
+footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 18px; }
+footer span { color: var(--muted); font-size: 10px; }
+footer button { font-size: 11px; }

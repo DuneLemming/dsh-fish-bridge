@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-font-size="medium">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Desktop · 对话</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="chat.css">
+  <script src="shared.js" defer></script>
+  <script src="chat.js" defer></script>
+</head>
+<body>
+  <div class="chat-shell">
+    <header class="titlebar">
+      <h1>对话</h1>
+      <div class="title-actions">
+        <span id="status" role="status">正在读取状态</span>
+        <button id="toggle-reading" class="icon-button" type="button" title="展开阅读" aria-label="展开阅读" aria-pressed="false"><span id="expand-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h5v5M20 4l-6 6M9 20H4v-5m0 5 6-6"/></svg></span><span id="compact-icon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9h-5V4m0 5 6-6M4 15h5v5m0-5-6 6"/></svg></span></button>
+        <button id="close-chat" class="icon-button" type="button" title="隐藏对话，保留草稿" aria-label="隐藏对话"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      </div>
+    </header>
+    <main id="history" tabindex="0" aria-label="会话原文，可选择复制">
+      <div id="notice" class="notice" role="status" hidden></div>
+      <section id="empty-history" class="empty-history"><h2>想说点什么？</h2><p>这里与 Web 使用同一个会话。</p></section>
+      <div id="messages"></div>
+      <details id="request-result" hidden><summary id="request-title">请求查询原文</summary><p class="recovery-note">同一请求的完整恢复回复，可能与会话消息重复。可选择文字复制。</p><pre id="request-reply"></pre></details>
+    </main>
+    <div class="jump-row"><button id="new-messages" type="button" hidden>回到最新消息 ↓</button></div>
+    <form id="message-form">
+      <label for="message" class="sr-only">发送到当前服务端会话</label>
+      <textarea id="message" maxlength="4000" rows="1" required placeholder="想说点什么…" aria-describedby="compose-hint" spellcheck="false"></textarea>
+      <div class="compose-footer"><span id="compose-hint">Enter 发送 · Shift+Enter 换行</span><span id="counter">0 / 4000</span><button id="send" class="icon-button" type="submit" title="发送消息（Enter）" aria-label="发送消息" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+    </form>
+    <svg class="chat-tail" viewBox="0 0 24 20" aria-hidden="true"><path d="M1 1 16 16Q18 18 19 15L22 1"/></svg>
+  </div>
+</body>
+</html>

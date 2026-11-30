@@ -1,0 +1,52 @@
+{
+  "name": "fish-desktop-client",
+  "version": "0.1.5",
+  "private": true,
+  "description": "Presentation-only Windows desktop pet for the Fish HTTPS bridge",
+  "author": "Fish Desktop contributors",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "dist:win": "electron-builder --win dir --x64",
+    "pack:win": "electron-builder --win zip --x64"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch": "11.0.9"
+    },
+    "@electron/universal": {
+      "minimatch": "11.0.9"
+    }
+  },
+  "build": {
+    "appId": "world.lemming.fishdesktop",
+    "productName": "Fish Desktop",
+    "artifactName": "Fish-Desktop-${version}-win-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "src/**",
+      "ui/**",
+      "assets/**",
+      "README.md",
+      "LICENSE"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "assets/icon.png",
+      "signExecutable": false
+    }
+  }
+}

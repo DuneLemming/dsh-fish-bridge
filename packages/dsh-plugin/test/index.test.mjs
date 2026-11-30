@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:net';
+import { randomUUID } from 'node:crypto';
+import { apply, inject, name } from '../index.mjs';
+import { openStore } from '../store.mjs';
+import { hashText } from '../validation.mjs';
+
+const key = `fish_${'a'.repeat(43)}`;
+
+function createFixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'fish-index-test-'));
+  const adapter = { driver: 'legacy-fish-1.1.3', root: join(root, 'fish'), packageDir: join(root, 'fish-package'), hostPackageDir: join(root, 'host-package') };
+  const config = { adapter, stateDir: join(root, 'state'), keyFile: join(root, 'api.key'), port: 18888,
+    timeZone: 'Asia/Shanghai', publicUrl: 'https://api.example.com/fish/v1/' };
+  for (const directory of [adapter.root, adapter.packageDir, adapter.hostPackageDir, config.stateDir]) mkdirSync(directory, { mode: 0o700 });
+  mkdirSync(join(adapter.root, 'home'));
+  writeFileSync(join(adapter.packageDir, 'package.json'), JSON.stringify({ type: 'module', version: '1.1.3' }));
+  writeFileSync(join(adapter.hostPackageDir, 'package.json'), JSON.stringify({ version: '0.2.2-rc.5' }));
+  writeFileSync(config.keyFile, `${key}\n`, { mode: 0o600 });
+  const sessionId = `session-${randomUUID()}`;
+  writeFileSync(join(adapter.root, 'home.json'), JSON.stringify({ sessionId, wsId: 'workspace-offline-test' }));
+  writeFileSync(join(adapter.root, 'instance.json'), JSON.stringify({ pid: process.pid, dataDir: adapter.root, beatAt: Date.now() }));
+  const lib = join(adapter.packageDir, 'lib');
+  mkdirSync(lib);
+  writeFileSync(join(lib, 'guard.js'), 'export function looksLikeRewriting() { return { hit: false }; }\n');
+  writeFileSync(join(lib, 'identity.js'), 'export function mountedCount() { return 1; }\n');
+  writeFileSync(join(lib, 'turns.js'), "export function classifyMessage(message) { return message.source.kind === 'user' ? 'human' : 'context'; }\n");
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return { root, config, sessionId };
+}
+
+async function reservePort() {
+  const server = createServer();
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const port = server.address().port;
+  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  return port;
+}
+
+test('入口声明标准插件名称和宿主依赖', () => {
+  assert.equal(name, 'dsh-fish-bridge');
+  assert.deepEqual(inject, ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection']);
+});
+
+test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常释放，不调用真实prompt', async t => {
+  const fixture = createFixture(t);
+  fixture.config.port = await reservePort();
+  const requestId = randomUUID();
+  const rpcId = `fish-desktop-${requestId}`;
+  const file = join(fixture.config.stateDir, 'bridge.sqlite');
+  const store = openStore(file);
+  store.insertRequest({ requestId, rpcId, sessionId: fixture.sessionId, textHash: hashText('晚上吃面吗？') });
+  store.updateRequest(requestId, { status: 'accepted' });
+  const claimedId = randomUUID();
+  const claimedRpcId = `fish-desktop-${claimedId}`;
+  store.insertRequest({ requestId: claimedId, rpcId: claimedRpcId, sessionId: fixture.sessionId, textHash: hashText('今晚一起吃饭。') });
+  store.closeStore();
+  const events = [
+    { type: 'turn/start', seq: 1, data: { turn: 12 } },
+    { type: 'user/message', seq: 2, surfaceOp: 'append', data: { id: 'human', role: 'user', source: { rpcId }, content: [{ type: 'text', text: '晚上吃面吗？' }] } },
+    { type: 'assistant/message', seq: 3, surfaceOp: 'append', data: { turn: 12, message: { id: 'reply', role: 'assistant', content: [{ type: 'reasoning', text: '内部推理秘密' }, { type: 'text', text: '一起吃面吧。' }] } } },
+    { type: 'turn/end', seq: 4, data: { turn: 12, reason: { kind: 'completed' } } },
+  ];
+  const handlers = new Map();
+  const logs = [];
+  const reads = [];
+  const sources = [];
+  const cleanups = [];
+  const routes = new Map();
+  let promptCalls = 0;
+  const ctx = {
+    agents: new Map(),
+    logger: Object.fromEntries(['info', 'warn', 'error'].map(level => [level, text => logs.push({ level, text })])),
+    connection: { admit() { return { rejection: 401 }; } },
+    webServer: { register(route) { routes.set(route.path, route); return () => routes.delete(route.path); } },
+    sessionQuery: {
+      async readSession(id) { reads.push(id); return { session: { cwd: join(fixture.config.adapter.root, 'home') }, events }; },
+      async readSurface() { return { session: { cwd: join(fixture.config.adapter.root, 'home') }, events: [] }; },
+    },
+    sessionController: {
+      async prompt() { promptCalls++; throw new Error('启动测试不能调用 prompt'); },
+      async resolveAgent() { throw new Error('启动测试不能恢复 agent'); },
+    },
+    emit(name, source) { sources.push({ name, source }); },
+    on(event, listener) { handlers.set(event, listener); },
+    effect(effect) { cleanups.push(effect()); },
+  };
+  t.after(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
+  await apply(ctx, fixture.config);
+  assert.deepEqual(reads, [fixture.sessionId]);
+  assert.equal(routes.size, 2);
+  assert.equal(handlers.has('session/event'), true);
+  assert.equal(handlers.has('agent/inbox/claimed'), true);
+  assert.equal(handlers.has('dsh-fish/busy'), true);
+  const base = `http://127.0.0.1:${fixture.config.port}/fish/v1`;
+  const denied = await fetch(`${base}/status`);
+  assert.equal(denied.status, 401);
+  await denied.json();
+  const headers = { authorization: `Bearer ${key}` };
+  const response = await fetch(`${base}/messages/${requestId}`, { headers });
+  assert.deepEqual(await response.json(), { requestId, sessionId: fixture.sessionId, status: 'completed', reply: '一起吃面吧。', error: null });
+  const session = { id: fixture.sessionId, header: { cwd: join(fixture.config.adapter.root, 'home') } };
+  handlers.get('session/event')(session, { type: 'turn/start', seq: 5, data: { turn: 13 } });
+  handlers.get('session/event')(session, { type: 'turn/end', seq: 6, data: { turn: 13, reason: { kind: 'completed' } } });
+  const mirrored = await fetch(`${base}/events?after=0&limit=100`, { headers });
+  const payload = await mirrored.json();
+  assert.deepEqual(payload.events.map(event => event.kind), ['session', 'status', 'status']);
+  assert.equal(handlers.get('dsh-fish/busy')(fixture.sessionId), false);
+  assert.equal(promptCalls, 0);
+  assert.equal(JSON.stringify(logs).includes(key), false);
+  assert.doesNotMatch(JSON.stringify(payload), /内部推理秘密|晚上吃面吗/);
+  const claim = { agent: { session }, message: { source: { rpcId: claimedRpcId } }, turn: 14 };
+  handlers.get('agent/inbox/claimed')({ ...claim, agent: { session: { id: 'session-other' } } });
+  assert.equal(sources.length, 0);
+  handlers.get('agent/inbox/claimed')(claim);
+  assert.deepEqual(sources, [{ name: 'dsh-fish/source', source: { rpcId: claimedRpcId, scene: 'private', owner: true, guest: false, machine: false } }]);
+  assert.equal((await (await fetch(`${base}/messages/${claimedId}`, { headers })).json()).status, 'running');
+  handlers.get('session/event')(session, { type: 'turn/end', seq: 7, data: { turn: 14, reason: { kind: 'error' } } });
+  assert.equal((await (await fetch(`${base}/messages/${claimedId}`, { headers })).json()).status, 'failed');
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  assert.equal(routes.size, 0);
+  assert.doesNotThrow(() => handlers.get('agent/inbox/claimed')(claim));
+  assert.equal(sources.length, 1);
+  const reopened = openStore(file);
+  try { assert.equal(reopened.getRequest(requestId).rpcId, rpcId); }
+  finally { reopened.closeStore(); }
+});

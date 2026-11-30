@@ -1,0 +1,12 @@
+- id: dsh-fish-bridge
+  config:
+    adapter:
+      driver: legacy-fish-1.1.3
+      root: /absolute/path/to/fish-data
+      packageDir: /absolute/path/to/profile/node_modules/@ssamurias/dsh-fish
+      hostPackageDir: /absolute/path/to/runtime/node_modules/@deepseek-ai/dsh
+    stateDir: /absolute/private/fish-bridge-state
+    keyFile: /absolute/private/fish-bridge-state/api-key
+    port: 17323
+    timeZone: Asia/Shanghai
+    publicUrl: https://api.example.com/fish/v1/
