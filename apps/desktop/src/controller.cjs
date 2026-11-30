@@ -2,10 +2,14 @@ const { randomUUID } = require('node:crypto');
 const { ClientError, requireValue, validateText, ACTIVE_STATES } = require('./contract.cjs');
 
 class FishController {
-  constructor(api, store, progress, publish) {
+  constructor(api, store, progress, publish, clock = () => performance.now()) {
     this.api = api;
     this.store = store;
     this.publish = publish;
+    this.clock = clock;
+    this.appearance = null;
+    this.appearanceDeadline = 0;
+    this.appearanceTimer = null;
     this.cursor = progress === null ? null : progress.cursor;
     this.sessionId = progress === null ? null : progress.sessionId;
     this.pendingRequestId = progress === null ? null : progress.pendingRequestId;
@@ -29,8 +33,28 @@ class FishController {
   getSnapshot() {
     return { configured: true, baseUrl: this.api.baseUrl, sessionId: this.sessionId, cursor: this.cursor,
       connected: this.connected, busy: this.busy, pendingRequestId: this.pendingRequestId,
+      appearancePose: this.appearance && this.clock() < this.appearanceDeadline ? this.appearance.pose : 'auto',
       messages: this.messages, lastRequest: this.lastRequest, notice: this.notice,
       unreadCount: this.unreadIds.size, unreadRevision: this.unreadRevision, historyReady: this.initialized };
+  }
+
+  updateAppearance(appearance, requestStarted) {
+    clearTimeout(this.appearanceTimer);
+    this.appearanceTimer = null;
+    this.appearance = appearance ?? null;
+    // Compare server-relative lifetime against a local monotonic clock. Charge
+    // the full round trip conservatively, so clock skew cannot extend a pose.
+    const remaining = appearance?.pose && appearance.pose !== 'auto' ?
+      Math.max(0, appearance.expiresAt - appearance.serverTime - (this.clock() - requestStarted)) : 0;
+    this.appearanceDeadline = this.clock() + remaining;
+    if (remaining > 0) {
+      this.appearanceTimer = setTimeout(() => {
+        this.appearanceDeadline = 0;
+        this.appearanceTimer = null;
+        this.publish(this.getSnapshot());
+      }, remaining);
+      this.appearanceTimer.unref?.();
+    }
   }
 
   markRead(revision) {
@@ -58,6 +82,7 @@ class FishController {
   }
 
   async syncHistory(resetCursor) {
+    const requestStarted = this.clock();
     const status = await this.api.getStatus();
     const history = await this.api.getHistory();
     requireValue(status.sessionId === history.sessionId, 'SESSION_CHANGED');
@@ -71,6 +96,7 @@ class FishController {
     this.historyCursor = status.cursor;
     this.replayedMessages = 0;
     this.busy = status.busy;
+    this.updateAppearance(status.appearance, requestStarted);
     this.initialized = true;
   }
 
@@ -148,12 +174,14 @@ class FishController {
       if (!this.initialized) await this.syncHistory(false);
       await this.consumeEvents();
       await this.queryPending();
+      const requestStarted = this.clock();
       const status = await this.api.getStatus();
       if (status.sessionId !== this.sessionId) {
         await this.syncHistory(true);
         this.notice = 'SESSION_RESYNC';
       } else {
         this.busy = status.busy;
+        this.updateAppearance(status.appearance, requestStarted);
       }
       await this.persistProgress();
       this.connected = true;
@@ -161,6 +189,7 @@ class FishController {
       if (['NETWORK_ERROR', 'TIMEOUT', 'AUTH_REJECTED', 'HTTP_ERROR'].includes(this.notice)) this.notice = null;
     } catch (error) {
       this.connected = false;
+      this.updateAppearance(null, this.clock());
       this.failures += 1;
       this.notice = error instanceof ClientError ? error.code : 'STORAGE_ERROR';
     }
@@ -183,6 +212,7 @@ class FishController {
     this.stopped = true;
     clearTimeout(this.timer);
     await this.queue;
+    this.updateAppearance(null, this.clock());
   }
 
   async submitMessage(text) {

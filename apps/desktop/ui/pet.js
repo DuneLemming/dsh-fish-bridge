@@ -5,7 +5,8 @@
   const unreadButton = document.getElementById('unread');
   const animationFiles = {
     idle: '../assets/webm/东张西望.webm',
-    busy: '../assets/webm/写代码.webm',
+    coding: '../assets/webm/写代码.webm',
+    thinking: '../assets/webm/工作状态-思考冒泡.webm',
     offline: '../assets/webm/原地小憩沉眠.webm'
   };
   let currentAnimation = null;
@@ -22,7 +23,11 @@
     unreadButton.hidden = state.unreadCount === 0;
     unreadButton.setAttribute('aria-label', `打开 ${state.unreadCount} 条未读回复`);
     unreadButton.title = `${state.unreadCount} 条未读回复`;
-    const mode = !state.connected ? 'offline' : state.busy ? 'busy' : 'idle';
+    const explicit = ['idle', 'coding', 'thinking'].includes(state.appearancePose) ? state.appearancePose : null;
+    const mode = !state.connected ? 'offline' : explicit ?? (state.busy ? 'coding' : 'idle');
+    const description = { idle: '东张西望', coding: '写代码', thinking: '在琢磨事情', offline: '离线 · 小憩' }[mode];
+    pet.title = description;
+    pet.setAttribute('aria-label', `${description}；单击展开或隐藏对话，拖动移动桌宠`);
     if (currentAnimation === mode) return;
     currentAnimation = mode;
     animation.src = animationFiles[mode];

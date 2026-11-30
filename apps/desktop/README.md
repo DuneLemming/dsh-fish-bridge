@@ -4,6 +4,8 @@
 
 通过 dsh-fish-bridge 连接已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish)，以桌面宠物形象显示真实会话、工作状态与本地透明动画。没有模型 SDK、提示词、人设引擎、预设台词、自动对话、语音或本地监听端口。单击形象展开聊天，拖动只移动窗口，这些操作不产生模型请求。
 
+当前源码为 **0.1.7-preview.1**，配合桥接 **0.3.2-preview.1** 新增形象工具和“在琢磨事情”动画。安装与白名单说明见[形象工具预览指南](../../docs/appearance.md)；下方 0.1.6 仍为已发布稳定版，不包含新形象工具。
+
 ## 下载与要求
 
 - 客户端 **0.1.6**，桌面独立版本 Tag 为 [desktop-v0.1.6](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.1.6)，配合插件 **0.3.1** 使用；本次不升级或重新发布插件包。
@@ -35,6 +37,8 @@
 升级保留 `fish-desktop-client` 包名、`world.lemming.fishdesktop` appId、`Fish Desktop` 产品名与既有 `connection.json` 格式。只替换应用文件、不删除用户数据，无需因版本号变化重新输入连接信息。
 
 ## 日常操作
+
+- **形象切换（预览）**：由当前鱼 Home 的 `fish_get_appearance` / `fish_set_appearance` 读取目录或选择东张西望、写代码、在琢磨事情、自动。主动选择默认 5 分钟、最长 30 分钟；到期／Home 轮换／桥接重启恢复自动。离线最高优先，形象不改变真实忙碌或发送限制；工具回执仅确认服务端保存，不代表桌面已播放。旧桥接自动使用原三态。
 
 - **聊天与移动**：单击形象展开／收起，拖动只移动位置。设置齿轮位于对话框标题栏，右键形象或托盘也能打开对话、设置或退出。关闭窗口只隐藏，保留草稿与待确认请求；退出客户端不终止服务端的鱼。
 - **发送**：连接正常且无进行中请求时，Enter 或发送图标提交，Shift+Enter 换行；中文输入法选词时 Enter 不发送。单条最多 4000 个 UTF-16 码元，后端独立验证。正文可选择复制，支持常用 Markdown 子集：标题、强调、删除线、列表、只读任务项、引用、代码块和表格。不执行 HTML，不加载远程图片；链接与图片显示说明及可复制地址，不触发导航。复杂或超出解析预算的内容按原文显示，不截断；请求查询恢复区保留纯文本原文。
@@ -94,7 +98,7 @@ Get-FileHash -Algorithm SHA256 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop
 
 `dist:win` 生成 `dist/win-unpacked/`，必须整体分发。也可用 `npm run pack:win` 直接生成 ZIP；上传文件名统一为 `Fish-Desktop-0.1.6-win-x64.zip`。**发布 0.1.6 必须核对版本并重新构建**，核对包内版本信息，再从最终 ZIP 生成 `SHA256SUMS`，不能改名复用旧包或旧哈希。
 
-Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平台资源编辑器嵌入 `assets/icon.png` 并更新版本；`signExecutable:false` 只禁用签名，不禁用图标编辑。512px 透明角色衍生图标用于 EXE、窗口和托盘，不改变三段动画。构建成功不代表 Windows 运行验收。
+Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平台资源编辑器嵌入 `assets/icon.png` 并更新版本；`signExecutable:false` 只禁用签名，不禁用图标编辑。512px 透明角色衍生图标用于 EXE、窗口和托盘，不改变动画原始字节。构建成功不代表 Windows 运行验收。
 
 `npm test` 使用 `node:test` 与模拟 transport，不访问真实服务、不发送真实聊天。覆盖 HTTPS／Key／文本校验、禁止重定向、错误脱敏、事件去重、409 重同步、未知提交不重发、UUID 重启恢复、长回复、密文存储失败、renderer 边界、偏好迁移和窗口编排。静态边界测试不是完整 Electron 渗透测试。
 
@@ -112,11 +116,12 @@ Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平�
 
 ## 素材来源、署名与许可
 
-**客户端代码为 [MIT](LICENSE)，角色素材不是 MIT。** 上游 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 的代码为 MIT，但本项目没有复用其 host/chat/persona/standalone 代码，只从 `dsh-pet@0.4.9` 选择性解出三段未经修改的 640×360 VP9-alpha WebM：
+**客户端代码为 [MIT](LICENSE)，角色素材不是 MIT。** 上游 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 的代码为 MIT，但本项目没有复用其 host/chat/persona/standalone 代码，只从 `dsh-pet@0.4.9` 选择性采用四段未经修改的 640×360 VP9-alpha WebM：
 
 - `assets/webm/东张西望.webm`
 - `assets/webm/写代码.webm`
 - `assets/webm/原地小憩沉眠.webm`
+- `assets/webm/工作状态-思考冒泡.webm`（预览新增；固定上游提交 `e314a33e09d1ccab5ae9a0186c4919b5e1c686eb`，SHA-256 `b4a36cfa28ea5d7089e362a01972c6e880297c6dcd0d39f1994efd889a3c1be5`）
 
 动画／上游项目作者：**PC2005-cloud**，公开分发必须保留[原项目地址](https://github.com/PC2005-cloud/dsh-pet)。角色原型「溟月」来自[上善无形](https://space.bilibili.com/4456176)，DeepSeek 女仆鲸鱼娘设计来自 [ZipZipPipe](https://space.bilibili.com/4168597)。这是社区二创，**不是 DeepSeek 官方形象**。
 

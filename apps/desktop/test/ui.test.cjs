@@ -991,6 +991,40 @@ test('pet state polling does not restart animation and keyboard supports opening
   assert.equal(renderer.elements.get('animation').src, '../assets/webm/原地小憩沉眠.webm');
 });
 
+test('explicit thinking overrides busy visually while offline always wins and polling keeps playback', async () => {
+  const renderer = await createRenderer('pet');
+  const video = renderer.elements.get('animation');
+  const pet = renderer.elements.get('pet');
+  renderer.renderState(createState([], { busy: true, appearancePose: 'thinking' }));
+  assert.equal(video.src, '../assets/webm/工作状态-思考冒泡.webm');
+  assert.match(pet.getAttribute('aria-label'), /在琢磨事情/);
+  renderer.renderState(createState([], { busy: true, appearancePose: 'thinking' }));
+  assert.equal(video.plays, 1);
+  renderer.renderState(createState([], { busy: true, appearancePose: 'idle' }));
+  assert.equal(video.src, '../assets/webm/东张西望.webm');
+  renderer.renderState(createState([], { busy: false, appearancePose: 'coding' }));
+  assert.equal(video.src, '../assets/webm/写代码.webm');
+  renderer.renderState(createState([], { connected: false, busy: true, appearancePose: 'thinking' }));
+  assert.equal(video.src, '../assets/webm/原地小憩沉眠.webm');
+  renderer.renderState(createState([], { busy: true, appearancePose: 'auto' }));
+  assert.equal(video.src, '../assets/webm/写代码.webm');
+  renderer.renderState(createState([], { busy: false, appearancePose: 'https://untrusted.test/a.webm' }));
+  assert.equal(video.src, '../assets/webm/东张西望.webm');
+  assert.deepEqual(getCalls(renderer, 'submitMessage'), []);
+});
+
+test('appearance cannot enable sending during actual busy or pending requests', async () => {
+  const renderer = await createRenderer('chat');
+  await writeDraft(renderer);
+  for (const appearancePose of ['thinking', 'idle', 'coding', 'auto']) {
+    renderer.renderState(createState([], { busy: true, appearancePose }));
+    assert.equal(renderer.elements.get('send').disabled, true);
+    assert.equal(renderer.elements.get('status').textContent, '正在处理');
+    renderer.renderState(createState([], { busy: false, pendingRequestId: 'pending', appearancePose }));
+    assert.equal(renderer.elements.get('send').disabled, true);
+  }
+});
+
 test('approved compact styles keep original video scale, symmetric tails and state-independent title sizing', async () => {
   const chatHtml = await fs.readFile(path.join(root, 'chat.html'), 'utf8');
   const chatCss = await fs.readFile(path.join(root, 'chat.css'), 'utf8');

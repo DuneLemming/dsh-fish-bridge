@@ -25,7 +25,9 @@
 
 ## 下载
 
-插件版本 **0.3.1**，Windows 客户端 **0.1.6**，两者独立版本管理。
+已发布稳定版：插件 **0.3.1**、Windows 客户端 **0.1.6**，两者独立版本管理。
+
+当前源码为桥接 **0.3.2-preview.1** / 桌面 **0.1.7-preview.1**：新增 Home 专属形象读取／切换工具和“在琢磨事情”动画。功能与工具白名单授权见[形象工具预览指南](docs/appearance.md)。尚未发布或部署到生产环境，以下稳定版下载不包含此能力。
 
 - [Fish-Desktop-0.1.6-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip)：Windows 客户端，使用同一 Tag 下的 [desktop-v0.1.6 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/SHA256SUMS) 校验。
 - [dsh-fish-bridge-0.3.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz)：沿用 [v0.3.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.1) 的 DSH 插件安装包。
@@ -242,9 +244,9 @@ node /absolute/path/to/fish-bridge-release/package/packages/dsh-plugin/smoke.mjs
 
 ## 许可与致谢
 
-**代码采用 [MIT](LICENSE)，素材不属于 MIT。** 角色、三段动画、角色衍生图标及含角色的展示图遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)：署名、非商业、相同方式共享。含这些素材的 Windows 包不能按纯 MIT 商业化分发；插件 `.tgz` 不包含这些素材。
+**代码采用 [MIT](LICENSE)，素材不属于 MIT。** 角色、四段动画、角色衍生图标及含角色的展示图遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)：署名、非商业、相同方式共享。含这些素材的 Windows 包不能按纯 MIT 商业化分发；插件 `.tgz` 不包含这些素材。
 
-- 动画／上游项目作者：**PC2005-cloud**，[dsh-pet](https://github.com/PC2005-cloud/dsh-pet)，三段原始动画取自 `dsh-pet@0.4.9`，未经修改。
+- 动画／上游项目作者：**PC2005-cloud**，[dsh-pet](https://github.com/PC2005-cloud/dsh-pet)，四段原始动画取自 `dsh-pet@0.4.9` 对应素材，未经修改；新增思考动画的固定提交与校验和见[预览指南](docs/appearance.md#素材与验收)。
 - 角色原型「溟月」：[上善无形](https://space.bilibili.com/4456176)；DeepSeek 女仆鲸鱼娘设计：[ZipZipPipe](https://space.bilibili.com/4168597)。
 - [原始形象授权声明](https://www.bilibili.com/opus/1247156596114456581)。这是社区二创，**不是 DeepSeek 官方形象**。
 

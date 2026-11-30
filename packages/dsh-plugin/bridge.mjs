@@ -1,16 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { ACTIVE, extractText, failRequest, hashText, validateMessage } from './validation.mjs';
 import { describeRequest } from './store.mjs';
+import { createAppearanceState } from './appearance.mjs';
 
 export function createBridge(ctx, config, adapter, store, tracker) {
   let submitting = false;
   let configuring = false;
   let fault = null;
   let lastSessionId = null;
+  const appearance = createAppearanceState();
 
   function requireHome() {
     if (fault) failRequest(503, 'bridge_unhealthy');
     const home = adapter.readHome();
+    appearance.syncHome(home.sessionId);
     if (home.sessionId !== lastSessionId) {
       store.appendEvent(`home:${randomUUID()}`, { kind: 'session', sessionId: home.sessionId });
       lastSessionId = home.sessionId;
@@ -48,8 +51,9 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     const home = requireHome();
     expireRequests();
     const busy = adapter.getBusy(home.sessionId);
-    return { version: 1, build: '0.3.1', sessionId: home.sessionId,
-      busy: submitting || store.hasActive() || busy, cursor: store.getCursor() };
+    return { version: 1, build: '0.3.2-preview.1', sessionId: home.sessionId,
+      busy: submitting || store.hasActive() || busy, cursor: store.getCursor(),
+      appearance: appearance.snapshot(home.sessionId) };
   }
 
   async function getHistory() {
@@ -127,7 +131,24 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     return () => { configuring = false; };
   }
 
+  function requireAppearanceHome(sessionId) {
+    if (fault) failRequest(503, 'bridge_unhealthy');
+    const home = adapter.readHome();
+    appearance.syncHome(home.sessionId);
+    if (sessionId !== home.sessionId) failRequest(409, 'session_rotated');
+    return home;
+  }
+
+  function getAppearance(sessionId) {
+    return appearance.snapshot(requireAppearanceHome(sessionId).sessionId);
+  }
+
+  function setAppearance(sessionId, input) {
+    return appearance.set(requireAppearanceHome(sessionId).sessionId, input);
+  }
+
   return { requireHome, recordFailure, observeEvent, getStatus, getHistory, submitMessage, getRequest, beginConfiguration,
+    getAppearance, setAppearance, dispose: appearance.dispose,
     getBusy: sessionId => {
       expireRequests();
       return sessionId === lastSessionId && (submitting || store.hasActive());

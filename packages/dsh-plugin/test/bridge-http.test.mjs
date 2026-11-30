@@ -510,7 +510,10 @@ test('HTTP 已鉴权读取只输出公开字段，不返回密钥、系统、推
     assert.equal(response.text.includes(fixture.root), false);
     assert.doesNotMatch(response.text, /秘密|textHash|rpcId|systemPrompt|fish:identity/);
   }
-  assert.deepEqual(Object.keys(responses[0].body).sort(), ['build', 'busy', 'cursor', 'sessionId', 'version']);
+  assert.deepEqual(Object.keys(responses[0].body).sort(), ['appearance', 'build', 'busy', 'cursor', 'sessionId', 'version']);
+  assert.equal(responses[0].body.version, 1);
+  assert.deepEqual(Object.keys(responses[0].body.appearance).sort(), ['expiresAt', 'pose', 'revision', 'serverTime', 'updatedAt', 'version']);
+  assert.equal(responses[0].body.appearance.pose, 'auto');
   assert.deepEqual(responses[1].body.messages, [
     { id: 'human', role: 'user', text: '晚饭吃什么？' }, { id: 'answer', role: 'assistant', text: '一起吃面吧。' },
   ]);

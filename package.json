@@ -1,6 +1,6 @@
 {
   "name": "dsh-fish-bridge",
-  "version": "0.3.1",
+  "version": "0.3.2-preview.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/DuneLemming/dsh-fish-bridge.git"
@@ -25,6 +25,7 @@
     "cordis.patch.yml",
     "README.md",
     "README_EN.md",
+    "docs/appearance.md",
     "LICENSE"
   ],
   "scripts": {

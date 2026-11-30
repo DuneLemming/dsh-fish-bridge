@@ -59,10 +59,12 @@ test('application icon is packaged and executable resource editing remains enabl
   assert.ok(main.includes('new WebContentsView({ webPreferences: { ...webPreferences, transparent: true } })'));
 });
 
-test('exactly three upstream animation assets, no upstream runtime dependency', async () => {
+test('four fixed upstream animation assets, no upstream runtime dependency', async () => {
   const files = await fs.readdir(path.join(root, 'assets', 'webm'));
-  assert.equal(files.length, 3);
-  assert.ok(files.every(file => file.endsWith('.webm')));
+  assert.deepEqual(files.sort(), ['东张西望.webm', '写代码.webm', '原地小憩沉眠.webm', '工作状态-思考冒泡.webm'].sort());
+  const { createHash } = require('node:crypto');
+  const thinking = await fs.readFile(path.join(root, 'assets', 'webm', '工作状态-思考冒泡.webm'));
+  assert.equal(createHash('sha256').update(thinking).digest('hex'), 'b4a36cfa28ea5d7089e362a01972c6e880297c6dcd0d39f1994efd889a3c1be5');
   const manifest = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
   assert.equal(manifest.dependencies, undefined);
   assert.deepEqual(Object.keys(manifest.devDependencies).sort(), ['electron', 'electron-builder']);

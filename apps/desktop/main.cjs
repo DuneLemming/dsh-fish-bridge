@@ -32,7 +32,7 @@ function getSnapshot() {
   const state = controller ? controller.getSnapshot() : {
     configured: false, baseUrl: '', sessionId: null, cursor: null, connected: false,
     busy: false, pendingRequestId: null, messages: [], lastRequest: null, notice: 'SETUP_REQUIRED',
-    unreadCount: 0, unreadRevision: 0, historyReady: false
+    unreadCount: 0, unreadRevision: 0, historyReady: false, appearancePose: 'auto'
   };
   return { ...state, theme: preferences.theme, fontSize: preferences.fontSize, chatMode, anchor, version: app.getVersion(),
     chatVisible: Boolean(chatWindow && !chatWindow.isDestroyed() && chatWindow.isVisible()),
@@ -384,7 +384,7 @@ async function startApplication() {
   store = new ClientStore(app.getPath('userData'), safeStorage, process.platform);
   config = await store.loadConfig();
   preferences = await store.loadPreferences();
-  for (const name of ['东张西望.webm', '写代码.webm', '原地小憩沉眠.webm']) {
+  for (const name of ['东张西望.webm', '写代码.webm', '原地小憩沉眠.webm', '工作状态-思考冒泡.webm']) {
     await fs.access(path.join(__dirname, 'assets', 'webm', name));
   }
   if (config) {

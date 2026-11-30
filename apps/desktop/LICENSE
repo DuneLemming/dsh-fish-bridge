@@ -22,8 +22,8 @@ SOFTWARE.
 
 Character assets and character-derived works are NOT covered by this MIT
 license. They include:
-- The three unchanged animations in assets/webm/:
-  东张西望.webm, 写代码.webm, 原地小憩沉眠.webm
+- The four unchanged animations in assets/webm/:
+  东张西望.webm, 写代码.webm, 原地小憩沉眠.webm, 工作状态-思考冒泡.webm
 - The character-derived icon at assets/icon.png, including its packaged forms.
 - Character-containing showcase screenshots under the repository's docs/assets/.
 

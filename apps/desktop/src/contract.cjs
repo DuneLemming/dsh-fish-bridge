@@ -68,9 +68,28 @@ function validateCursor(value) {
   return value;
 }
 
+function validateAppearance(data) {
+  // Older bridges omit this additive field. A present but invalid declaration
+  // is rejected instead of letting a server supply arbitrary paths or URLs.
+  if (data === undefined) return null;
+  requireValue(data && typeof data === 'object' && !Array.isArray(data) &&
+    Object.keys(data).sort().join(',') === 'expiresAt,pose,revision,serverTime,updatedAt,version');
+  requireValue(data.version === 1 && ['auto', 'idle', 'coding', 'thinking'].includes(data.pose));
+  requireValue(Number.isSafeInteger(data.revision) && data.revision >= 0 &&
+    Number.isSafeInteger(data.serverTime) && data.serverTime >= 0);
+  requireValue(data.updatedAt === null || (Number.isSafeInteger(data.updatedAt) && data.updatedAt >= 0));
+  if (data.pose === 'auto') requireValue(data.expiresAt === null);
+  else requireValue(data.updatedAt !== null && Number.isSafeInteger(data.expiresAt) &&
+    data.expiresAt > data.updatedAt && data.expiresAt - data.updatedAt <= 1800000 &&
+    data.expiresAt - data.serverTime <= 1800000);
+  return { version: 1, pose: data.pose, revision: data.revision, updatedAt: data.updatedAt,
+    expiresAt: data.expiresAt, serverTime: data.serverTime };
+}
+
 function validateStatus(data) {
   requireValue(data && data.version === 1 && typeof data.busy === 'boolean');
-  return { version: 1, sessionId: validateId(data.sessionId), busy: data.busy, cursor: validateCursor(data.cursor) };
+  return { version: 1, sessionId: validateId(data.sessionId), busy: data.busy, cursor: validateCursor(data.cursor),
+    appearance: validateAppearance(data.appearance) };
 }
 
 function validateHistory(data) {
@@ -125,4 +144,4 @@ function validateRequest(data, requestId, accepted) {
 }
 
 module.exports = { ClientError, requireValue, validateBaseUrl, validateKey, validateConnection, validateTheme, validateFontSize, validateText, validateUuid,
-  validateStatus, validateHistory, validateEvents, validateRequest, validateCursor, validateId, ACTIVE_STATES };
+  validateAppearance, validateStatus, validateHistory, validateEvents, validateRequest, validateCursor, validateId, ACTIVE_STATES };

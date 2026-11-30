@@ -25,7 +25,9 @@ These screenshots show an earlier client's actual pages with **fictional demo da
 
 ## Downloads
 
-Plugin **0.3.1** and Windows client **0.1.6** are versioned independently.
+Published stable versions: plugin **0.3.1** and Windows client **0.1.6**, versioned independently.
+
+Current source is bridge **0.3.2-preview.1** / desktop **0.1.7-preview.1**, adding Home-only appearance tools and a thinking animation. See the [appearance preview guide](docs/appearance.md#english-summary) for scope and allow-list authorization. This feature is not yet released or deployed to production; stable downloads below do not include it.
 
 - [Fish-Desktop-0.1.6-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip): Windows client. Verify it against [desktop-v0.1.6 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/SHA256SUMS) under the same tag.
 - [dsh-fish-bridge-0.3.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz): the existing DSH plugin bundle from [v0.3.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.1).
@@ -242,9 +244,9 @@ These are planned directions, not features included in the current release:
 
 ## License and credits
 
-**Code is [MIT](LICENSE); character assets are not.** The character, three animations, derived icon, and character-containing screenshots are [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution, noncommercial use, and share alike. The Windows package cannot be commercially distributed as an entirely MIT product. The plugin `.tgz` contains no character assets.
+**Code is [MIT](LICENSE); character assets are not.** The character, four animations, derived icon, and character-containing screenshots are [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution, noncommercial use, and share alike. The Windows package cannot be commercially distributed as an entirely MIT product. The plugin `.tgz` contains no character assets.
 
-- Animation/upstream project author: **PC2005-cloud**, [dsh-pet](https://github.com/PC2005-cloud/dsh-pet). The three original animations were taken unchanged from `dsh-pet@0.4.9`.
+- Animation/upstream project author: **PC2005-cloud**, [dsh-pet](https://github.com/PC2005-cloud/dsh-pet). The four original animations are unchanged assets from `dsh-pet@0.4.9`; the added thinking asset has a pinned source commit and checksum in the [preview guide](docs/appearance.md).
 - Character “溟月”: [上善无形](https://space.bilibili.com/4456176); DeepSeek maid whale-girl design: [ZipZipPipe](https://space.bilibili.com/4168597).
 - [Original permission statement](https://www.bilibili.com/opus/1247156596114456581). This is community fan art, **not an official DeepSeek character**.
 

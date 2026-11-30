@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateBaseUrl, validateKey, validateConnection, validateTheme, validateFontSize, validateText, validateEvents, validateStatus, validateRequest } = require('../src/contract.cjs');
+const { validateBaseUrl, validateKey, validateConnection, validateTheme, validateFontSize, validateText, validateEvents, validateStatus, validateAppearance, validateRequest } = require('../src/contract.cjs');
 const { FishApi } = require('../src/api.cjs');
 
 const baseUrl = 'https://api.example.test/fish/v1/';
@@ -98,4 +98,22 @@ test('failed redirect is never retried by transport', async () => {
   const api = new FishApi(baseUrl, key, async () => { calls += 1; throw new TypeError('redirect'); });
   await assert.rejects(api.postMessage(requestId, '测试'), /NETWORK_ERROR/);
   assert.equal(calls, 1);
+});
+
+
+test('appearance is optional on old bridges and admits only bounded built-in poses', () => {
+  const status = { version: 1, sessionId: 's', busy: true, cursor: 1 };
+  assert.equal(validateStatus(status).appearance, null);
+  const base = { version: 1, pose: 'thinking', revision: 2, updatedAt: 1000, expiresAt: 301000, serverTime: 2000 };
+  assert.deepEqual(validateStatus({ ...status, appearance: base }).appearance, base);
+  for (const pose of ['idle', 'coding', 'thinking']) assert.equal(validateAppearance({ ...base, pose }).pose, pose);
+  assert.equal(validateAppearance({ ...base, pose: 'auto', updatedAt: null, expiresAt: null }).pose, 'auto');
+  assert.equal(validateAppearance({ ...base, serverTime: 400000 }).pose, 'thinking'); // elapsed is handled locally
+  for (const value of [null, {}, [], { ...base, version: 2 }, { ...base, pose: 'sleep' },
+    { ...base, pose: 'https://host/video.webm' }, { ...base, src: '/tmp/a.webm' },
+    { ...base, revision: -1 }, { ...base, updatedAt: null }, { ...base, serverTime: '2000' },
+    { ...base, expiresAt: 1000 }, { ...base, expiresAt: 1801001 },
+    { ...base, pose: 'auto' }, { ...base, expiresAt: null }]) {
+    assert.throws(() => validateAppearance(value), /INVALID_RESPONSE/);
+  }
 });

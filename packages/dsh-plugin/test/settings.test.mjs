@@ -98,7 +98,7 @@ test('安装态元信息完整且不含Key，明确查看路径返回固定Key',
   const fixture = createFixture(t);
   const info = await fixture.callRequest('/dsh-fish-bridge/settings');
   assert.equal(info.status, 200);
-  assert.deepEqual(info.body, { version: '0.3.1', ready: false, ...initial, adapter: 'legacy-fish-1.1.3', stateDir: fixture.options.state.stateDir });
+  assert.deepEqual(info.body, { version: '0.3.2-preview.1', ready: false, ...initial, adapter: 'legacy-fish-1.1.3', stateDir: fixture.options.state.stateDir });
   assert.equal(JSON.stringify(info).includes(key), false);
   const result = await fixture.callRequest();
   assert.deepEqual(result.body, { key });

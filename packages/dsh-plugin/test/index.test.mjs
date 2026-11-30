@@ -52,7 +52,7 @@ async function reservePort() {
 
 test('入口声明标准插件名称和宿主依赖', () => {
   assert.equal(name, 'dsh-fish-bridge');
-  assert.deepEqual(inject, ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages']);
+  assert.deepEqual(inject, ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages', 'tools']);
 });
 
 test('初装只注册连接向导，自动Key重载不变，不访问会话或监听聊天端口', async t => {
@@ -69,6 +69,7 @@ test('初装只注册连接向导，自动Key重载不变，不访问会话或�
     effect(effect) { cleanups.push(effect()); },
     pluginPackages: { packageOf() { throw new Error('初装不能解析鱼适配器'); } },
     sessionController: { prompt() { throw new Error('初装不能发送消息'); } },
+    tools: { register() { throw new Error('初装不能注册形象工具'); } },
   };
   assert.deepEqual(Config['~standard'].validate(input), { value: input });
   assert.ok(Config['~standard'].validate({ ...input, extra: true }).issues.length > 0);
@@ -109,9 +110,14 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   const cleanups = [];
   const routes = new Map();
   let promptCalls = 0;
+  const tools = new Map();
   const ctx = {
     ...fixture.host,
     agents: new Map(),
+    tools: { register(definition, options) {
+      tools.set(definition.name, { definition, options });
+      return () => tools.delete(definition.name);
+    } },
     logger: Object.fromEntries(['info', 'warn', 'error'].map(level => [level, text => logs.push({ level, text })])),
     connection: { admit() { return { rejection: 401 }; } },
     webServer: { register(route) { routes.set(route.path, route); return () => routes.delete(route.path); } },
@@ -130,6 +136,9 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   t.after(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
   await apply(ctx, fixture.config);
   assert.deepEqual(reads, [fixture.sessionId]);
+  assert.deepEqual([...tools.keys()], ['fish_get_appearance', 'fish_set_appearance']);
+  const appearanceTool = tools.get('fish_set_appearance');
+  assert.equal(appearanceTool.options.when({ agent: undefined, signal: new AbortController().signal }), false);
   assert.equal(routes.size, 3);
   assert.equal(handlers.has('session/event'), true);
   assert.equal(handlers.has('agent/inbox/claimed'), true);
@@ -161,6 +170,8 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   assert.equal((await (await fetch(`${base}/messages/${claimedId}`, { headers })).json()).status, 'failed');
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   assert.equal(routes.size, 0);
+  assert.equal(tools.size, 0);
+  await assert.rejects(appearanceTool.definition.execute({ pose: 'idle' }, { signal: new AbortController().signal }), { code: 'appearance_unavailable' });
   assert.doesNotThrow(() => handlers.get('agent/inbox/claimed')(claim));
   assert.equal(sources.length, 1);
   const reopened = openStore(file);

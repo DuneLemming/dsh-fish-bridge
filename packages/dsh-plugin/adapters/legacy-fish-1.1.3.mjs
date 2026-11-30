@@ -67,6 +67,23 @@ export function createFishAdapter(ctx, config, fishModules) {
     }
   }
 
+  function requireAppearanceAgent(agent) {
+    try {
+      const home = readHome();
+      if (!agent || agent.session?.id !== home.sessionId ||
+          (agent.session.header?.id !== undefined && agent.session.header.id !== home.sessionId) ||
+          ctx.agents.get(home.sessionId) !== agent) {
+        failRequest(403, 'appearance_agent_forbidden');
+      }
+      validateAgent(agent);
+      return home;
+    } catch (error) {
+      if (['appearance_agent_forbidden', 'fish_home_unavailable', 'fish_session_mismatch', 'fish_identity_missing'].includes(error.code)) throw error;
+      // 工具错误会进入模型上下文，不透传文件路径、损坏文件正文或宿主异常文本。
+      failRequest(503, 'fish_home_unavailable');
+    }
+  }
+
   function isSessionCandidate(session) {
     return session.header.cwd === homeDir;
   }
@@ -137,6 +154,6 @@ export function createFishAdapter(ctx, config, fishModules) {
       clientTimeZone: timeZone, content: [{ type: 'text', text }] }, signal);
   }
 
-  return { readHome, validateAgent, validateSession, isSessionCandidate, validateText, isHumanMessage,
+  return { readHome, validateAgent, validateSession, requireAppearanceAgent, isSessionCandidate, validateText, isHumanMessage,
     isBusy, getBusy, readSession, prepareSession, withSessionLock, declareSource, registerBusy, prompt };
 }

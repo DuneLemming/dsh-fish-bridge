@@ -382,3 +382,74 @@ test('session rotation reloads current history without sending model input', asy
   assert.equal(fixture.controller.messages[0].text, '新会话历史');
   assert.equal(fixture.controller.notice, 'SESSION_RESYNC');
 });
+
+
+const appearance = (pose = 'thinking', revision = 1) => ({ version: 1, pose, revision,
+  updatedAt: 1000, expiresAt: pose === 'auto' ? null : 301000, serverTime: 2000 });
+
+test('appearance follows status without changing busy, unread, requests or persisted progress', async t => {
+  const fixture = createFixture();
+  t.after(() => fixture.controller.stopPolling());
+  fixture.api.getStatus = async () => ({ version: 1, sessionId: 'session-a', busy: true, cursor: 10, appearance: appearance() });
+  await fixture.controller.pollOnce();
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'thinking');
+  assert.equal(fixture.controller.busy, true);
+  assert.equal(fixture.controller.getSnapshot().unreadCount, 0);
+  assert.deepEqual(fixture.calls.post, []);
+  assert.ok(fixture.saved.every(value => !('appearance' in value) && !('appearancePose' in value)));
+  fixture.api.getStatus = async () => ({ version: 1, sessionId: 'session-a', busy: true, cursor: 10 });
+  await fixture.controller.pollOnce();
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'auto');
+  assert.equal(fixture.controller.busy, true);
+});
+
+test('appearance lifetime uses server duration and charges round-trip time, not wall-clock offset', async t => {
+  const fixture = createFixture();
+  t.after(() => fixture.controller.stopPolling());
+  let monotonic = 900000000;
+  fixture.controller.clock = () => monotonic;
+  fixture.api.getStatus = async () => {
+    monotonic += 100;
+    return { version: 1, sessionId: 'session-a', busy: false, cursor: 10,
+      appearance: { ...appearance(), serverTime: 300000 } };
+  };
+  await fixture.controller.pollOnce();
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'thinking');
+  monotonic += 899;
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'thinking');
+  monotonic += 1;
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'auto');
+});
+
+test('offline, Home rotation and stopping clear temporary appearance without storing it', async () => {
+  const fixture = createFixture();
+  fixture.api.getStatus = async () => ({ version: 1, sessionId: 'session-a', busy: false, cursor: 10, appearance: appearance() });
+  await fixture.controller.pollOnce();
+  fixture.api.getEvents = async () => { throw new ClientError('NETWORK_ERROR'); };
+  await fixture.controller.pollOnce();
+  assert.equal(fixture.controller.connected, false);
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'auto');
+  fixture.api.getEvents = async after => ({ events: [], cursor: after });
+  await fixture.controller.pollOnce();
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'thinking');
+  fixture.api.getStatus = async () => ({ version: 1, sessionId: 'session-b', busy: false, cursor: 20, appearance: appearance('auto', 0) });
+  fixture.api.getHistory = async () => ({ sessionId: 'session-b', messages: [] });
+  await fixture.controller.pollOnce();
+  assert.equal(fixture.controller.sessionId, 'session-b');
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'auto');
+  fixture.controller.updateAppearance(appearance(), fixture.controller.clock());
+  await fixture.controller.stopPolling();
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'auto');
+  assert.equal(fixture.controller.appearanceTimer, null);
+});
+
+test('appearance expires and publishes even while the next poll is pending', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const fixture = createFixture();
+  fixture.controller.updateAppearance({ ...appearance(), expiresAt: 2100 }, fixture.controller.clock());
+  assert.equal(fixture.controller.getSnapshot().appearancePose, 'thinking');
+  t.mock.timers.tick(101);
+  assert.equal(fixture.published.at(-1).appearancePose, 'auto');
+  assert.equal(fixture.controller.appearanceTimer, null);
+  await fixture.controller.stopPolling();
+});
