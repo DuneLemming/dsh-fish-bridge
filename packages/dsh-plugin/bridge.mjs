@@ -48,7 +48,7 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     const home = requireHome();
     expireRequests();
     const busy = adapter.getBusy(home.sessionId);
-    return { version: 1, build: '0.3.0', sessionId: home.sessionId,
+    return { version: 1, build: '0.3.1', sessionId: home.sessionId,
       busy: submitting || store.hasActive() || busy, cursor: store.getCursor() };
   }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const initial = { version: '0.3.0', ready: false, fishRoot: null, publicUrl: null, port: 17323,
+const initial = { version: '0.3.1', ready: false, fishRoot: null, publicUrl: null, port: 17323,
   timeZone: 'Asia/Shanghai', adapter: 'legacy-fish-1.1.3', stateDir: '/isolated/profile/state/fish-bridge' };
 const configured = { ...initial, ready: true, fishRoot: '/isolated/fish', publicUrl: 'https://fish.example.com/fish/v1/' };
 
@@ -100,7 +100,7 @@ test('保留包名slot、更新标签标题；初始空目录与空URL明确未�
   const fixture = await mountPage();
   assert.equal(fixture.definition.id, 'dsh-fish-bridge');
   assert.equal(fixture.registration.id, 'fish-bridge');
-  assert.equal(fixture.registration.label(), 'dsh-fish 桌面连接');
+  assert.equal(fixture.registration.label(), 'dsh-fish-bridge');
   const page = fixture.renderPage();
   assert.equal(fixture.requests.length, 1);
   assert.equal(fixture.requests[0].url, 'https://dsh.example.com/mount/dsh-fish-bridge/settings');
@@ -116,15 +116,45 @@ test('保留包名slot、更新标签标题；初始空目录与空URL明确未�
   fixture.effects.forEach(dispose => dispose());
 });
 
-test('教程完整展示已有Home、主机目录、保存、HTTPS反代和复制Key到桌面', async () => {
+test('连接表单和Key优先展示，部署教程与运行信息默认折叠', async () => {
   const fixture = await mountPage(configured);
-  const page = JSON.stringify(fixture.renderPage());
-  for (const text of ['Home 会话', '不是桌面电脑的目录', '保存连接配置', 'HTTPS 反向代理', '127.0.0.1:', '桌面客户端',
-    '已保存的主机鱼目录：/isolated/fish', '桥接监听已就绪', 'https://github.com/DuneLemming/dsh-fish-bridge#readme']) {
-    assert.equal(page.includes(text), true, text);
+  const tree = fixture.renderPage();
+  const page = JSON.stringify(tree);
+  assert.equal(tree.props.className, 'dfbridge');
+  assert.equal(fixture.findNode(tree, node => node?.type === 'h2').children[0], 'dsh-fish-bridge');
+  const folds = tree.children.filter(node => node?.type === 'details');
+  assert.equal(folds.length, 2);
+  for (const fold of folds) assert.notEqual(fold.props?.open, true);
+  const guide = JSON.stringify(folds[0]);
+  for (const text of ['Home 会话', '保存连接配置', 'HTTPS 反向代理', '127.0.0.1:', '桌面客户端',
+    'https://github.com/DuneLemming/dsh-fish-bridge#readme', '监听就绪不代表公网已连通']) {
+    assert.equal(guide.includes(text), true, text);
   }
+  assert.equal(JSON.stringify(folds[1]).includes(configured.stateDir), true);
+  assert.equal(page.includes('已保存的主机鱼目录'), false);
+  assert.equal(page.includes('不是桌面电脑的目录'), true);
+  assert.equal(page.includes('监听已就绪'), true);
   assert.equal(page.includes('请重启'), false);
   assert.equal(page.includes('请刷新'), false);
+  for (const name of ['fishRoot', 'publicUrl']) {
+    const field = fixture.findField(name);
+    assert.ok(fixture.findNode(tree, node => node?.props?.id === field.props['aria-describedby']));
+    assert.ok(fixture.findNode(tree, node => node?.type === 'label' && node.props.htmlFor === field.props.id));
+  }
+});
+
+test('设置样式限定插件根节点，使用宿主主题而非硬编码浅色', async () => {
+  const fixture = await mountPage(configured);
+  const css = fixture.findNode(fixture.renderPage(), node => node?.type === 'style').children[0];
+  for (const token of ['settings-card-fill', 'settings-card-stroke', 'label-primary', 'bg-layer-1', 'button-primary-fill']) {
+    assert.ok(css.includes(`var(--dsw-alias-${token})`), token);
+  }
+  assert.ok(css.includes(':focus-visible'));
+  assert.ok(css.includes('minmax(min(100%, 170px), 1fr)'));
+  assert.equal(/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css), false);
+  for (const line of css.split('\n').filter(line => line.includes('{') && !line.includes('@media'))) {
+    assert.ok(line.trim().startsWith('.dfbridge'), line);
+  }
 });
 
 test('保存显式转换整数端口，以严格四字段JSON同源POST，成功重拉状态而非Key', async () => {
@@ -143,7 +173,7 @@ test('保存显式转换整数端口，以严格四字段JSON同源POST，成功
   assert.equal(fixture.requests[2].url.endsWith('/settings'), true);
   const page = JSON.stringify(fixture.renderPage());
   assert.equal(page.includes('连接配置已保存'), true);
-  assert.equal(page.includes('桥接监听已就绪'), true);
+  assert.equal(page.includes('监听已就绪'), true);
   assert.equal(page.includes('请刷新'), false);
   assert.equal(page.includes('请重启'), false);
   assert.equal(fixture.findField('port').props.value, '18444');

@@ -25,13 +25,13 @@
 
 ## 下载
 
-插件版本 **0.3.0**，Windows 客户端仍为 **0.1.5**，两者独立版本管理。
+插件版本 **0.3.1**，Windows 客户端仍为 **0.1.5**，两者独立版本管理。
 
-- [dsh-fish-bridge-0.3.0.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.0/dsh-fish-bridge-0.3.0.tgz)：DSH 插件安装包。
-- [v0.3.0 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.0/SHA256SUMS)：仅对应该次发布实际构建的插件产物，不包含旧 Windows ZIP。
+- [dsh-fish-bridge-0.3.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz)：DSH 插件安装包。
+- [v0.3.1 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/SHA256SUMS)：仅对应该次发布实际构建的插件产物，不包含旧 Windows ZIP。
 - [Fish-Desktop-0.1.5-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip)：沿用 [v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1) 的既有 Windows 包，使用该版本的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS) 校验。
 
-[v0.3.0](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.0) 仅发布插件 `.tgz` 和 `SHA256SUMS`，不重新发布 Windows 包。插件通过 GitHub Release 分发，不表示已发布到 npm 公共注册表。Windows 包未签名，请核对来源与校验和。
+[v0.3.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.1) 仅发布插件 `.tgz` 和 `SHA256SUMS`，不重新发布 Windows 包。插件通过 GitHub Release 分发，不表示已发布到 npm 公共注册表。Windows 包未签名，请核对来源与校验和。
 
 <a id="requirements"></a>
 
@@ -55,10 +55,10 @@
 在 DSH Web 左侧选择 **插件 → 添加插件 → 安装第三方插件**，在**包名或地址**中填写：
 
 ```text
-https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.0/dsh-fish-bridge-0.3.0.tgz
+https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz
 ```
 
-安装完成后点击 **立即启用**，刷新页面，以 **owner（主人）** 身份进入 **设置 → dsh-fish 桌面连接**。此流程使用 HTTPS `.tgz` 地址，无需源码目录或手工生成 Key。
+安装完成后点击 **立即启用**，刷新页面，以 **owner（主人）** 身份进入 **设置 → dsh-fish-bridge**。此流程使用 HTTPS `.tgz` 地址，无需源码目录或手工生成 Key。
 
 首次启用时，插件通过 `ctx.dshHomePath('dsh-fish-bridge')` 在 **`DSH_HOME/dsh-fish-bridge`** 创建 `0700` 私有目录及 `0600` 的 `api-key`。只有目录不存在时才初始化；已有目录缺 Key、权限错误、非法链接或凭据损坏均直接报错，不重新生成、不回退。
 
@@ -97,7 +97,7 @@ https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.0/dsh-fish
 
 ## 连接 Windows 客户端
 
-1. 在 **设置 → dsh-fish 桌面连接** 确认桥接已就绪、HTTPS 已部署。owner 按需点击 **查看 Key → 复制 Key**；Key 在 30 秒后或窗口失焦时隐藏。
+1. 在 **设置 → dsh-fish-bridge** 确认桥接已就绪、HTTPS 已部署。owner 按需点击 **查看 Key → 复制 Key**；Key 在 30 秒后或窗口失焦时隐藏。
 2. 完整解压 Windows ZIP，运行 `Fish Desktop.exe`，在独立设置窗口填写已保存的 HTTPS 地址与专用 Key，不带 `Bearer `、空格或换行。
 3. 保存连接。客户端使用当前 Windows 用户的 DPAPI 加密保存 Key，不回显已保存 Key；不要截图或分享凭据，粘贴后注意清理剪贴板历史。
 4. 单击形象展开聊天，拖动只移动窗口；Enter 发送，Shift+Enter 换行，中文输入法选词不会发送。可切换阅读窗口、明亮／深色主题与字号。
@@ -178,12 +178,12 @@ DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访�
 
 ## 从 0.2.x 迁移与维护
 
-**0.3.0 是配置破坏性升级。先迁移台账，再首次加载新插件**；不能先让新插件自动创建空状态，再遗弃原有 SQLite。
+**从 0.2.x 升级到 0.3.x 涉及配置格式变更。先迁移台账，再首次加载新插件**；不能先让新插件自动创建空状态，再遗弃原有 SQLite。已使用 0.3.0 的用户可直接升级到 0.3.1，无需迁移配置、Key 或数据库。
 
 1. 确认鱼与桥接没有运行、排队或待确认请求，未知结果先由主人核实。通过插件管理页停用旧桥接，确认端口释放、SQLite 已关闭；若宿主要求重启，再等待共享 DSH 的全部会话空闲。
 2. 完整加密备份旧私有状态目录、profile 配置与反代配置。保留原 `api-key`、`bridge.sqlite` 及存在的 `bridge.sqlite-wal` / `bridge.sqlite-shm`；不要只复制仍打开的 SQLite 主文件。
 3. 在新插件首次加载前，将原状态完整迁移到 **`DSH_HOME/dsh-fish-bridge`**，保持 DSH 用户可访问、目录 `0700`、Key `0600`。若目标已有状态，先核对来源与台账，不覆盖或合并未知数据库；不能让两个实例同时使用该目录。
-4. 将旧 profile 中 `adapter.root` 改为 `fishRoot`，保留 `publicUrl`、`port`、`timeZone`，删除 `adapter`、`stateDir`、`keyFile`，最终只保留[四字段配置](#deploy)。再安装 0.3.0，刷新设置核对已保存配置、Key 与历史游标。
+4. 将旧 profile 中 `adapter.root` 改为 `fishRoot`，保留 `publicUrl`、`port`、`timeZone`，删除 `adapter`、`stateDir`、`keyFile`，最终只保留[四字段配置](#deploy)。再安装 0.3.1，刷新设置核对已保存配置、Key 与历史游标。
 5. 把旧源码目录内的 Nginx include 迁到系统 Nginx 配置目录并更新引用，`nginx -t` 通过后重载。此次只迁桥接状态，**不迁移鱼自己的业务数据**。
 
 日常备份同样须完整保留私有状态；丢失 SQLite 会丢失去重与事件游标。鱼身份与完整历史仍位于鱼数据目录及 DSH home，桥接台账不是鱼历史事实源。重启只恢复结算，不补发消息。
@@ -198,7 +198,7 @@ DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访�
 ```bash
 cd /absolute/path/to/fish-bridge-release
 sha256sum --check --ignore-missing SHA256SUMS
-dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.0.tgz --ignore-scripts
+dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.1.tgz --ignore-scripts
 ```
 
 校验只覆盖本地已下载文件；离线主机还需具备当前 profile 所需依赖，不借机升级宿主。安装后仍按 Web 设置流程配置，不需手工生成 Key。

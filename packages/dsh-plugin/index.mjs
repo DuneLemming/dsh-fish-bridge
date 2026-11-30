@@ -27,7 +27,7 @@ export async function apply(ctx, input) {
   const state = initializeState(ctx);
   if (config === null) {
     registerSettings(ctx, { input, state, ready: false, canConfigure: () => true, beginConfiguration: () => () => {} });
-    ctx.logger.info('fish-bridge 0.3.0: 等待在 DSH 设置中完成桌面连接配置，未启动聊天端口');
+    ctx.logger.info('fish-bridge 0.3.1: 等待在 DSH 设置中完成桌面连接配置，未启动聊天端口');
     return;
   }
   const adapter = await loadFishAdapter(ctx, config.adapter);
@@ -73,5 +73,5 @@ export async function startBridge(ctx, input, config, state, adapter) {
   server.on('error', bridge.recordFailure);
   registerSettings(ctx, { input, state, ready: true,
     canConfigure: () => !disposed && store.listUnsettled().length === 0, beginConfiguration: bridge.beginConfiguration });
-  ctx.logger.info(`fish-bridge 0.3.0: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
+  ctx.logger.info(`fish-bridge 0.3.1: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
 }

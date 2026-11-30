@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
 
     function validateInfo(value) {
       if (!hasFields(value, ['version', 'ready', 'fishRoot', 'publicUrl', 'port', 'timeZone', 'adapter', 'stateDir']) ||
-          value.version !== '0.3.0' || value.adapter !== 'legacy-fish-1.1.3' || typeof value.ready !== 'boolean' ||
+          value.version !== '0.3.1' || value.adapter !== 'legacy-fish-1.1.3' || typeof value.ready !== 'boolean' ||
           typeof value.stateDir !== 'string' || !value.stateDir.startsWith('/') || value.stateDir.includes('\0') ||
           !Number.isInteger(value.port) || value.port < 1024 || value.port > 65535 ||
           typeof value.timeZone !== 'string' || !value.timeZone) throw new Error('桌面连接设置响应格式不正确。');
@@ -65,6 +65,57 @@ window.__ModuleLoader__.load({
       }
       return value;
     }
+
+    const settingsCss = `
+      .dfbridge { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 720px; color: var(--dsw-alias-label-primary); font-size: 14px; line-height: 22px; }
+      .dfbridge * { box-sizing: border-box; }
+      .dfbridge h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+      .dfbridge h3 { margin: 0; font-size: 14px; line-height: 22px; font-weight: 500; }
+      .dfbridge h3 label { font: inherit; color: inherit; }
+      .dfbridge p { margin: 0; }
+      .dfbridge .dfb-heading, .dfbridge .dfb-actions, .dfbridge .dfb-key-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .dfbridge .dfb-heading { justify-content: space-between; }
+      .dfbridge .dfb-intro { margin-top: 4px; color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 20px; }
+      .dfbridge .dfb-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-warn-label); }
+      .dfbridge .dfb-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+      .dfbridge .dfb-ready { color: var(--dsw-alias-state-success-primary); }
+      .dfbridge .dfb-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 16px; border: .5px solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsw-radius-xl); background: var(--dsw-alias-settings-card-fill); }
+      .dfbridge .dfb-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .dfbridge label { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
+      .dfbridge .dfb-hint { color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+      .dfbridge input { width: 100%; min-width: 0; height: 34px; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; }
+      .dfbridge input::placeholder { color: var(--dsw-alias-label-dimmed); }
+      .dfbridge input:focus { outline: none; border-color: var(--dsw-alias-state-business-primary); }
+      .dfbridge .dfb-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+      .dfbridge .dfb-actions { justify-content: flex-end; }
+      .dfbridge .dfb-actions .dfb-hint { flex: 1 1 180px; }
+      .dfbridge button, .dfbridge .dfb-link { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: .5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; text-decoration: none; white-space: nowrap; cursor: pointer; }
+      .dfbridge .dfb-primary { border-color: transparent; background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
+      .dfbridge button:disabled, .dfbridge input:disabled { opacity: .6; cursor: default; }
+      .dfbridge button:focus-visible, .dfbridge a:focus-visible, .dfbridge summary:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dfbridge .dfb-key-row input { flex: 1 1 190px; font-family: ui-monospace, monospace; }
+      .dfbridge .dfb-key-actions { display: flex; gap: 8px; }
+      .dfbridge .dfb-feedback { padding: 10px 12px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-module-platform); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+      .dfbridge .dfb-error { color: var(--dsw-alias-state-error-primary); }
+      .dfbridge .dfb-notice { color: var(--dsw-alias-state-success-primary); }
+      .dfbridge details { border-top: .5px solid var(--dsw-alias-border-l2); padding-top: 12px; }
+      .dfbridge summary { display: flex; align-items: center; gap: 8px; width: fit-content; border-radius: var(--dsw-radius-sm); cursor: pointer; list-style: none; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; }
+      .dfbridge summary::-webkit-details-marker { display: none; }
+      .dfbridge summary::before { content: ''; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+      .dfbridge details[open] > summary::before { transform: rotate(45deg); }
+      .dfbridge .dfb-details-body { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; font-size: 12px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
+      .dfbridge ol { margin: 0; padding-left: 18px; }
+      .dfbridge li + li { margin-top: 6px; }
+      .dfbridge .dfb-links { display: flex; flex-wrap: wrap; gap: 8px; }
+      .dfbridge dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+      .dfbridge dt { color: var(--dsw-alias-label-tertiary); }
+      .dfbridge dd { margin: 0; overflow-wrap: anywhere; }
+      @media (hover: hover) {
+        .dfbridge button:hover:not(:disabled), .dfbridge .dfb-link:hover { background: var(--dsw-alias-interactive-bg-hover); }
+        .dfbridge .dfb-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+        .dfbridge summary:hover { color: var(--dsw-alias-label-primary); }
+      }
+    `;
 
     function renderSettings() {
       const [info, setInfo] = useState(null);
@@ -179,56 +230,74 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const fieldStyle = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: '1px solid currentColor',
-        borderRadius: '6px', background: 'transparent', color: 'inherit', font: 'inherit' };
-      const buttonStyle = { marginTop: '8px', padding: '7px 12px', cursor: 'pointer', color: 'inherit',
-        background: 'transparent', border: '1px solid currentColor', borderRadius: '6px' };
-      function renderField(name, label, type, placeholder) {
-        return h('label', { htmlFor: `fish-bridge-${name}` }, label,
-          h('input', { id: `fish-bridge-${name}`, name, type, value: form[name], placeholder, required: true,
-            disabled: saving, autoComplete: 'off', spellCheck: false, style: fieldStyle,
+      function renderField(name, label, type, placeholder, hint) {
+        const id = `fish-bridge-${name}`;
+        return h('div', { className: 'dfb-field' },
+          h('label', { htmlFor: id }, label),
+          h('input', { id, name, type, value: form[name], placeholder, required: true,
+            disabled: saving, autoComplete: 'off', spellCheck: false, 'aria-describedby': hint ? `${id}-hint` : undefined,
             ...(name === 'port' ? { min: 1024, max: 65535, step: 1 } : {}),
-            onChange: event => setForm({ ...form, [name]: event.target.value }) }));
+            onChange: event => setForm({ ...form, [name]: event.target.value }) }),
+          hint ? h('p', { id: `${id}-hint`, className: 'dfb-hint' }, hint) : null);
       }
-      return h('section', { style: { display: 'grid', gap: '16px', maxWidth: '720px', lineHeight: 1.7 } },
-        h('h2', { style: { margin: 0, fontSize: '20px' } }, 'dsh-fish 桌面连接'),
-        h('p', { style: { margin: 0 } }, '连接已有鱼的 Home 会话，不创建新身份、不发送测试消息，也不添加提示词。'),
-        h('ol', { style: { margin: 0, paddingLeft: '24px' } },
-          h('li', null, '先在当前 DSH 安装并启动已有的 dsh-fish，打开鱼的 Home 会话。',
-            h('a', { href: 'https://github.com/mochi-fish/dsh-fish', target: '_blank', rel: 'noopener noreferrer' }, '上游鱼插件')),
-          h('li', null, '填写运行 DSH 的主机上这条鱼的数据绝对目录、HTTPS 连接地址、监听端口和时区。这里不是桌面电脑的目录。'),
-          h('li', null, '点击“保存连接配置”。服务端会只读核对已有 Home 会话，成功后由宿主保存并应用配置。'),
-          h('li', null, '配置 HTTPS 反向代理：把公开地址的 /fish/v1/ 转发到 DSH 主机的 127.0.0.1:监听端口/fish/v1/。',
-            h('a', { href: 'https://github.com/DuneLemming/dsh-fish-bridge#readme', target: '_blank', rel: 'noopener noreferrer' }, '部署 README')),
-          h('li', null, '查看并复制 Key，将已保存的 HTTPS 连接地址与 Key 填入桌面客户端，再连接同一条鱼。')),
-        error ? h('p', { role: 'alert' }, error) : null,
-        notice ? h('p', { role: 'status' }, notice) : null,
-        info ? h('div', { style: { display: 'grid', gap: '16px' } },
-          h('p', { role: 'status', style: { margin: 0 } }, info.ready ? '状态：桥接监听已就绪（仍需配置 HTTPS 反代）。'
-            : info.fishRoot === null ? '状态：尚未配置，请按上方步骤连接已有鱼。' : '状态：配置已保存，桥接尚未就绪。'),
-          h('p', { style: { margin: 0 } }, `已保存的主机鱼目录：${info.fishRoot === null ? '尚未配置' : info.fishRoot}`),
-          h('p', { style: { margin: 0 } }, `已保存的连接地址：${info.publicUrl === null ? '尚未配置' : info.publicUrl}`),
-          h('p', { style: { margin: 0 } }, `桥接状态目录：${info.stateDir}`),
-          h('form', { onSubmit: saveConfig, style: { display: 'grid', gap: '12px' } },
-            renderField('fishRoot', '鱼数据目录（DSH 主机绝对路径）', 'text', '/absolute/path/to/fish'),
-            renderField('publicUrl', '桌面连接地址（HTTPS）', 'url', 'https://fish.example.com/fish/v1/'),
+      return h('section', { className: 'dfbridge', 'aria-labelledby': 'fish-bridge-title' },
+        h('style', null, settingsCss),
+        h('header', null,
+          h('div', { className: 'dfb-heading' },
+            h('h2', { id: 'fish-bridge-title' }, 'dsh-fish-bridge'),
+            info ? h('span', { role: 'status', className: `dfb-status${info.ready ? ' dfb-ready' : ''}` },
+              info.ready ? '监听已就绪' : info.fishRoot === null ? '尚未配置' : '尚未就绪') : null),
+          h('p', { className: 'dfb-intro' }, '让桌面客户端连接已有鱼的 Home 会话。')),
+        error ? h('p', { role: 'alert', className: 'dfb-feedback dfb-error' }, error) : null,
+        notice ? h('p', { role: 'status', className: 'dfb-feedback dfb-notice' }, notice) : null,
+        info ? h('form', { onSubmit: saveConfig, className: 'dfb-card', 'aria-labelledby': 'fish-bridge-connection-title' },
+          h('h3', { id: 'fish-bridge-connection-title' }, '连接配置'),
+          renderField('fishRoot', '鱼数据目录', 'text', '/absolute/path/to/fish', 'DSH 主机上的绝对路径，不是桌面电脑的目录。'),
+          renderField('publicUrl', '桌面连接地址', 'url', 'https://fish.example.com/fish/v1/', '完整 HTTPS 地址，以 /fish/v1/ 结尾。'),
+          h('div', { className: 'dfb-columns' },
             renderField('port', '本机监听端口', 'number', '1024–65535'),
-            renderField('timeZone', '时区', 'text', 'Asia/Shanghai'),
-            h('button', { type: 'submit', disabled: saving, style: buttonStyle }, saving ? '正在校验并保存…' : '保存连接配置')),
-          h('div', null,
-            h('label', { htmlFor: 'fish-bridge-key' }, '主人访问 Key'),
-            h('input', { id: 'fish-bridge-key', readOnly: true, value: key, placeholder: '默认隐藏，点击下方按钮查看',
-              autoComplete: 'off', spellCheck: false, style: fieldStyle, onFocus: event => event.target.select() }),
-            h('button', { type: 'button', disabled: busy || saving, onClick: revealKey, style: buttonStyle },
-              busy ? '正在读取…' : key ? '隐藏 Key' : '查看 Key'),
-            key ? h('button', { type: 'button', onClick: copyKey, style: buttonStyle }, '复制 Key') : null),
-          h('p', { style: { margin: 0 } }, 'Key 可读取私聊并以主人身份发消息。仅粘贴到你信任的客户端，不要截图、分享或放进 URL；复制后注意清理剪贴板历史。显示 30 秒后或窗口失焦时自动隐藏。'),
-          h('p', { style: { margin: 0, opacity: 0.75 } }, `插件 ${info.version} · 适配器 ${info.adapter}。Key 固定保存，重启不会更换。`)) : null);
+            renderField('timeZone', '时区', 'text', 'Asia/Shanghai')),
+          h('div', { className: 'dfb-actions' },
+            h('p', { className: 'dfb-hint' }, '仅监听 127.0.0.1，HTTPS 反向代理需单独配置。'),
+            h('button', { type: 'submit', disabled: saving, className: 'dfb-primary' }, saving ? '正在校验并保存…' : '保存连接配置'))) : null,
+        info ? h('section', { className: 'dfb-card', 'aria-labelledby': 'fish-bridge-access-title' },
+          h('div', { className: 'dfb-heading' },
+            h('h3', { id: 'fish-bridge-access-title' }, h('label', { htmlFor: 'fish-bridge-key' }, '客户端访问 Key')),
+            h('span', { className: 'dfb-hint' }, '固定凭据 · 重启不变')),
+          h('div', { className: 'dfb-key-row' },
+            h('input', { id: 'fish-bridge-key', readOnly: true, value: key, placeholder: '默认隐藏，按需查看',
+              autoComplete: 'off', spellCheck: false, 'aria-describedby': 'fish-bridge-key-hint', onFocus: event => event.target.select() }),
+            h('div', { className: 'dfb-key-actions' },
+              h('button', { type: 'button', disabled: busy || saving, onClick: revealKey },
+                busy ? '正在读取…' : key ? '隐藏 Key' : '查看 Key'),
+              key ? h('button', { type: 'button', onClick: copyKey }, '复制 Key') : null)),
+          h('p', { id: 'fish-bridge-key-hint', className: 'dfb-hint' }, '可读私聊并以主人身份发消息，请勿分享。显示 30 秒或窗口失焦后自动隐藏。')) : null,
+        !info && !error ? h('p', { role: 'status', className: 'dfb-hint' }, '正在读取连接配置…') : null,
+        h('details', null,
+          h('summary', null, '部署与连接指引'),
+          h('div', { className: 'dfb-details-body' },
+            h('p', null, '连接同一条鱼，不创建新身份、不发送测试消息，也不添加提示词。'),
+            h('ol', null,
+              h('li', null, '在当前 DSH 安装并启动 dsh-fish，打开已有鱼的 Home 会话。'),
+              h('li', null, '填写主机鱼目录、HTTPS 地址、端口和时区，点击“保存连接配置”。服务端只读核对 Home，再由宿主保存并应用。'),
+              h('li', null, '配置 HTTPS 反向代理，将 /fish/v1/ 原样转发到 DSH 主机的 127.0.0.1:监听端口/fish/v1/。监听就绪不代表公网已连通。'),
+              h('li', null, '查看并复制 Key，将已保存的地址与 Key 填入可信桌面客户端。不要截图或放入 URL，复制后清理剪贴板历史。')),
+            h('div', { className: 'dfb-links' },
+              h('a', { className: 'dfb-link', href: 'https://github.com/DuneLemming/dsh-fish-bridge#readme', target: '_blank', rel: 'noopener noreferrer' }, '部署文档'),
+              h('a', { className: 'dfb-link', href: 'https://github.com/mochi-fish/dsh-fish', target: '_blank', rel: 'noopener noreferrer' }, '上游 dsh-fish')))),
+        info ? h('details', null,
+          h('summary', null, '运行信息'),
+          h('div', { className: 'dfb-details-body' },
+            h('dl', null,
+              h('dt', null, '插件版本'), h('dd', null, info.version),
+              h('dt', null, '鱼适配器'), h('dd', null, info.adapter),
+              h('dt', null, '状态目录'), h('dd', null, info.stateDir),
+              h('dt', null, '已保存地址'), h('dd', null, info.publicUrl === null ? '尚未配置' : info.publicUrl)))) : null);
     }
 
     function apply(ctx) {
       ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register(
-        { name: 'settings.section', id: 'fish-bridge', order: 8, label: () => 'dsh-fish 桌面连接' }, renderSettings,
+        { name: 'settings.section', id: 'fish-bridge', order: 8, label: () => 'dsh-fish-bridge' }, renderSettings,
       ), 'fish-bridge.settings'), 'fish-bridge.settings');
     }
 

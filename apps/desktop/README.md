@@ -1,15 +1,15 @@
 # Fish Desktop · Windows 薄客户端
 
-[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.0/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1)
+[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.1/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1)
 
 通过 dsh-fish-bridge 连接已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish)，以桌面宠物形象显示真实会话、工作状态与本地透明动画。没有模型 SDK、提示词、人设引擎、预设台词、自动对话、语音或本地监听端口。单击形象展开聊天，拖动只移动窗口，这些操作不产生模型请求。
 
 ## 下载与要求
 
-- 当前客户端 **0.1.5**，沿用 [v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1) 发布的包，兼容插件 **0.3.0**；本轮仅更新服务端插件，无需重新下载桌面端。
+- 当前客户端 **0.1.5**，沿用 [v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1) 发布的包，兼容插件 **0.3.1**；本轮仅更新服务端插件，无需重新下载桌面端。
 - 下载 [Fish-Desktop-0.1.5-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip)，使用 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS) 核对本次产物。
 - 面向 **Windows 10/11 x64**，UI 当前为中文；不提供 macOS、Linux 或移动端。桌面无需安装 Node、DSH、鱼插件或模型 SDK。
-- 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.0/README.md#requirements)。
+- 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.1/README.md#requirements)。
 - 包未签名，**尚未完成 Windows 实机验收**。离线测试、浏览器检查与 Linux 跨平台构建不代表 DPAPI、原生透明度、多屏 DPI 或 SmartScreen 已验证。核对可信来源，不建议绕过企业应用控制策略。
 - Key 代表主人私聊权限，能读近期对话、发送消息并间接使用鱼已授权的工具。全部客户端共用一把固定 Key，没有设备级撤销；不要分享或使用模型 Key 代替。
 
@@ -27,7 +27,7 @@
 ## 首次连接
 
 1. **完整解压** ZIP 后运行 `Fish Desktop.exe`，不要只复制 EXE。首次未配置时打开独立设置窗口；已有连接时不自动展开聊天。
-2. 主人先按[安装指引](../../README.md#deploy)在 DSH Web 添加并启用插件，进入 **设置 → dsh-fish 桌面连接** 保存鱼目录与 HTTPS 配置，再查看连接地址及自动生成的固定 Key。普通成员或仅持桥接 Key 的请求不能读取管理信息；不要分享 DSH owner 登录链接或 Cookie。
+2. 主人先按[安装指引](../../README.md#deploy)在 DSH Web 添加并启用插件，进入 **设置 → dsh-fish-bridge** 保存鱼目录与 HTTPS 配置，再查看连接地址及自动生成的固定 Key。普通成员或仅持桥接 Key 的请求不能读取管理信息；不要分享 DSH owner 登录链接或 Cookie。
 3. 在客户端填写完整地址，例如 `https://api.example.com/fish/v1/`。必须为 HTTPS 并以 `/` 结尾，不允许用户名／密码、查询参数、片段、空白或反斜杠；该地址只是占位示例，程序不会自动连接。
 4. 在密码框粘贴专用 Key，不带 `Bearer `、空格或换行。主进程独立校验 16–4096 个合法 Bearer 字符，服务端继续验证实际 `fish_` Key。不要截图或在聊天中发送 Key，粘贴后注意清理剪贴板历史。
 5. 点击“保存连接”。输入框发起 IPC 后立即清空，失败或关闭设置也不保留输入；已保存 Key 不回传页面。主进程通过 Electron `safeStorage` 使用当前 Windows 用户的 DPAPI 加密保存，不写明文日志。输入期间明文会短暂经过 renderer 和 IPC，清空不等于保证物理擦除内存。
@@ -59,7 +59,7 @@
 3. 事件按服务器数值 ID 应用，忽略已消费 ID；`messageId` 与历史消息去重。缺少可选 `messageId` 时使用事件 ID，无法与缺少对应标识的历史消息合并。
 4. 每次新提交由主进程生成 UUID，**先落盘 UUID，再且仅发送一次 POST**。重启后仍查询同一 UUID，不补发。请求详情可能显示与上方事件重复的完整 `reply`，这是同一真实回复。
 
-**端到端示例**：在当前鱼会话输入“请检查当前任务是否已完成”。主进程持久化 UUID，发送一次 `POST messages`；有效 Key、合法文本、正确鱼身份与空闲会话通过后返回 `accepted`。服务端 `busy=true` 时显示工作动画，事件携带真实回复，查询到 `completed` 后解除待确认锁。若 POST 后断线，只查询原 UUID。全空格、超过 4000 个 UTF-16 码元的文本会被本地主进程拒绝；`http://...` 或带 `?key=...` 的地址也被拒绝。这些体验检查不替代服务端完整校验。API 字段与输入输出例子见[协议说明](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.0/README.md#api-输入与输出)。
+**端到端示例**：在当前鱼会话输入“请检查当前任务是否已完成”。主进程持久化 UUID，发送一次 `POST messages`；有效 Key、合法文本、正确鱼身份与空闲会话通过后返回 `accepted`。服务端 `busy=true` 时显示工作动画，事件携带真实回复，查询到 `completed` 后解除待确认锁。若 POST 后断线，只查询原 UUID。全空格、超过 4000 个 UTF-16 码元的文本会被本地主进程拒绝；`http://...` 或带 `?key=...` 的地址也被拒绝。这些体验检查不替代服务端完整校验。API 字段与输入输出例子见[协议说明](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.1/README.md#api-输入与输出)。
 
 ## 本地数据、轮换与备份
 
