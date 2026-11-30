@@ -10,7 +10,7 @@
 
 A **DSH plugin and standalone Windows desktop pet client** for your existing [dsh-fish](https://github.com/mochi-fish/dsh-fish), with more clients planned. Click the character to chat with the fish's existing Home session. DSH and dsh-fish continue to own its identity, tools, models, and growth. The bridge sends your original text without adding a persona, channel wrapper, response-length instruction, or action prompt.
 
-**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip)** · **[Connect](#connect)** · [Upgrade from 0.2.x](#migration) · [Technical reference](#reference)
+**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip)** · **[Connect](#connect)** · [Upgrade from 0.2.x](#migration) · [Technical reference](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Desktop pet in the light theme"></a>
@@ -21,17 +21,27 @@ A **DSH plugin and standalone Windows desktop pet client** for your existing [ds
   <a href="docs/assets/desktop-settings.png"><img src="docs/assets/desktop-settings.png" width="47%" alt="Separate connection and appearance settings"></a>
 </p>
 
-These are actual client pages with **fictional demo data**, without connecting to a live service. They are **not native Windows acceptance records**. Click an image for the full view. The client UI is currently in Chinese.
+These screenshots show an earlier client's actual pages with **fictional demo data**, without connecting to a live service. They do not show the 0.1.6 layout or Markdown styling and are **not native Windows acceptance records**. Click an image for the full view. The client UI is currently in Chinese.
 
 ## Downloads
 
-Plugin **0.3.1** and Windows client **0.1.5** are versioned independently.
+Plugin **0.3.1** and Windows client **0.1.6** are versioned independently.
 
-- [dsh-fish-bridge-0.3.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz): DSH plugin bundle.
-- [v0.3.1 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/SHA256SUMS): checksum for this release's plugin bundle only.
-- [Fish-Desktop-0.1.5-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip): the unchanged Windows package from [v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1). Verify it against that release's [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS).
+- [Fish-Desktop-0.1.6-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip): Windows client. Verify it against [desktop-v0.1.6 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/SHA256SUMS) under the same tag.
+- [dsh-fish-bridge-0.3.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz): the existing DSH plugin bundle from [v0.3.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.1).
+- [v0.3.1 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/SHA256SUMS): checksum for that plugin bundle only, not the desktop ZIP.
 
-[v0.3.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.1) publishes the plugin `.tgz` and its checksum; it does not republish the Windows ZIP. Distribution uses GitHub Releases, not the public npm registry. The Windows package is unsigned; verify its source and checksum.
+[desktop-v0.1.6](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.1.6) contains only the Windows ZIP and `SHA256SUMS`; it does not republish the server plugin. Plugin distribution uses GitHub Releases, not the public npm registry. The Windows package is unsigned; verify its source and checksum.
+
+### Desktop 0.1.6 improvements
+
+- At its regular anchor, chat sits **16px closer horizontally** and **8px closer vertically** to the character; it still switches sides or fits within the work area near screen edges.
+- The compact window is now **384×500**, adding reading space upward while retaining the separate reading mode.
+- A **green status dot** indicates a working connection; it returns to gray when unconfigured or offline, with status text still visible.
+- The **settings gear moves into the chat title bar**; character context-menu and tray entries remain available.
+- Chat supports a common **safe Markdown subset**, with a default medium-text line height of **1.5**. HTML is not executed, remote images are not loaded, links do not navigate, and content exceeding the parsing budget is preserved in full as text.
+
+The user accepted the UI preview. This is not full native Windows security, DPAPI, or multi-monitor DPI acceptance.
 
 <a id="requirements"></a>
 
@@ -39,10 +49,10 @@ Plugin **0.3.1** and Windows client **0.1.5** are versioned independently.
 
 - **Exact server versions**: Node.js `>=24.9.0`, `@ssamurias/dsh-fish` **1.1.3**, and `@deepseek-ai/dsh` **0.2.2-rc.5**. Other host or fish versions are rejected pending interface verification.
 - **Existing fish and Web host**: an initialized Home session, in the same DSH process and Web profile as this plugin. The host must provide `webServer`, `connection`, `pluginPackages`, `dshHomePath`, and the native configuration editor. Server deployment is based on Debian; DSH Desktop hosts and pure headless operation are not supported here.
-- **Windows 10/11 x64**: no local Node, DSH, or model SDK is required. Native Windows acceptance testing remains outstanding; browser rendering and Linux cross-builds do not verify DPAPI, native transparency, multi-monitor DPI, or SmartScreen.
+- **Windows 10/11 x64**: no local Node, DSH, or model SDK is required. Full native Windows acceptance remains outstanding; UI preview acceptance, offline tests, and Linux cross-builds do not establish complete security, DPAPI, native transparency, multi-monitor DPI, or SmartScreen verification.
 - **Directory and network**: an explicit absolute path to the existing fish data on the DSH host, plus an HTTPS endpoint you deploy. The plugin does not configure DNS, certificates, or Nginx.
 - **The Key grants owner-level private-chat access**: it can read recent conversation and send messages, including use of the fish's authorized tools. All clients share one persistent Key that survives restarts. There is no per-device revocation, read-only scope, or QR pairing. Do not share it or reuse a model API key.
-- **Scope**: one instance connects one fish data directory to its current Home session. Clients display plain text. The chat API has no CORS support and rejects `Origin`; browser extensions need a future authentication and protocol design.
+- **Scope**: one instance connects one fish data directory to its current Home session. The API returns text; desktop 0.1.6 supports a safe Markdown subset. The chat API has no CORS support and rejects `Origin`; browser extensions need a future authentication and protocol design.
 
 <a id="deploy"></a>
 
@@ -162,7 +172,7 @@ Base path: `/fish/v1/`. Every request requires `Authorization: Bearer <Key>`. UR
 {"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","status":"completed","sessionId":"session-example","reply":"The question it asked at the end.","error":null}
 ```
 
-This succeeds because the Key, fields, encoding, native guard, fish identity, session, and availability checks pass. The bridge persists the UUID and text hash, submits original text, and correlates the actual reply through host events. The example is not a scripted response. Only assistant text is returned, not reasoning, tool arguments, or system prompts; the client renders neither HTML nor Markdown.
+This succeeds because the Key, fields, encoding, native guard, fish identity, session, and availability checks pass. The bridge persists the UUID and text hash, submits original text, and correlates the actual reply through host events. The example is not a scripted response. Only assistant text is returned, not reasoning, tool arguments, or system prompts; the client does not execute HTML; version 0.1.6 supports a safe Markdown subset without remote image loading or link navigation.
 
 **Rejected examples:** text matching the native rewrite guard returns `422 rewrite_blocked` without a model call. Extra `sessionId`, `owner`, or `model` fields return `400 invalid_message`; a wrong Key returns `401 unauthorized`.
 

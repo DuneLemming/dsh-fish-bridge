@@ -16,7 +16,7 @@ test('window isolation, navigation policy and sandbox stay explicit', async () =
 });
 
 test('renderer has no key retrieval, direct network, HTML injection or node access', async () => {
-  for (const name of ['chat.js', 'pet.js', 'settings.js', 'shared.js']) {
+  for (const name of ['chat.js', 'pet.js', 'settings.js', 'shared.js', 'markdown.js']) {
     const source = await fs.readFile(path.join(root, 'ui', name), 'utf8');
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|\beval\(|\bfetch\(|\brequire\(|localStorage|sessionStorage|Authorization|keyCiphertext/);
   }

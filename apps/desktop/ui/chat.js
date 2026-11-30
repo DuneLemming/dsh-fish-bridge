@@ -29,11 +29,21 @@
     return history.scrollHeight - history.scrollTop - history.clientHeight <= 2;
   }
 
-  function measureTextPoint(element, offset) {
+  function measureTextPoint(node, offset) {
     const range = document.createRange();
-    range.setStart(element.firstChild, offset);
-    range.setEnd(element.firstChild, offset + 1);
+    range.setStart(node, offset);
+    range.setEnd(node, offset + 1);
     return range.getBoundingClientRect();
+  }
+
+  function textPoint(element, offset) {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (offset < node.length) return { node, offset };
+      offset -= node.length;
+    }
+    return null;
   }
 
   function captureReadingPosition() {
@@ -42,16 +52,30 @@
     const top = history.getBoundingClientRect().top;
     const elements = renderedMessages.map(message => message.textElement);
     if (resultPanel.open) elements.push(document.getElementById('request-reply'));
-    const element = elements.find(item => item.textContent.length > 0 && item.getBoundingClientRect().bottom > top);
-    if (element === undefined) return position;
-    let start = 0;
-    let end = element.textContent.length - 1;
-    while (start < end) {
-      const middle = Math.floor((start + end) / 2);
-      if (measureTextPoint(element, middle).bottom <= top) start = middle + 1;
-      else end = middle;
+    for (const element of elements) {
+      if (element.getBoundingClientRect().bottom <= top) continue;
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node;
+      let offset = 0;
+      while ((node = walker.nextNode())) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        // Markdown 中表格各单元格不按垂直方向单调排列，先定位文本节点再查字符。
+        const rect = range.getBoundingClientRect();
+        if (node.length > 0 && rect.height > 0 && rect.bottom > top) {
+          let start = 0;
+          let end = node.length - 1;
+          while (start < end) {
+            const middle = Math.floor((start + end) / 2);
+            if (measureTextPoint(node, middle).bottom <= top) start = middle + 1;
+            else end = middle;
+          }
+          position.anchor = { element, offset: offset + start, top: measureTextPoint(node, start).top - top };
+          return position;
+        }
+        offset += node.length;
+      }
     }
-    position.anchor = { element, offset: start, top: measureTextPoint(element, start).top - top };
     return position;
   }
 
@@ -61,8 +85,8 @@
     if (followBottom) history.scrollTop = history.scrollHeight;
     else if (anchor === null) history.scrollTop = scrollTop;
     else if (anchor.element.isConnected && anchor.element.textContent.length > 0) {
-      const offset = Math.min(anchor.offset, anchor.element.textContent.length - 1);
-      history.scrollTop += measureTextPoint(anchor.element, offset).top - history.getBoundingClientRect().top - anchor.top;
+      const point = textPoint(anchor.element, Math.min(anchor.offset, anchor.element.textContent.length - 1));
+      if (point !== null) history.scrollTop += measureTextPoint(point.node, point.offset).top - history.getBoundingClientRect().top - anchor.top;
     } else {
       // 历史重同步删除了锚点，不能再把旧内容的位置套在新消息上。
       readingBookmark = null;
@@ -147,10 +171,12 @@
   function createMessage(message) {
     const article = document.createElement('article');
     article.className = message.role === 'assistant' ? 'message assistant' : 'message user';
-    const label = document.createElement('strong');
+    const label = document.createElement('span');
+    label.className = 'sr-only';
     label.textContent = message.role === 'assistant' ? 'Fish' : '你';
-    const text = document.createElement('pre');
-    text.textContent = message.text;
+    const text = document.createElement('div');
+    text.className = 'message-content';
+    window.fishMarkdown.render(text, message.text);
     article.append(label, text);
     return { id: message.id, role: message.role, text: message.text, article, textElement: text };
   }
@@ -160,8 +186,10 @@
     const next = messages.map(message => {
       const existing = previous.get(message.id);
       if (!existing || existing.role !== message.role) return createMessage(message);
-      ui.setText(existing.textElement, message.text);
-      existing.text = message.text;
+      if (existing.text !== message.text) {
+        window.fishMarkdown.render(existing.textElement, message.text);
+        existing.text = message.text;
+      }
       return existing;
     });
     const samePrefix = renderedMessages.length <= next.length && renderedMessages.every((message, index) => message === next[index]);
@@ -228,7 +256,9 @@
     ui.applyFontSize(state.fontSize);
     document.documentElement.dataset.chatMode = state.chatMode;
     document.documentElement.dataset.anchor = state.chatMode === 'compact' ? state.anchor : 'side';
-    ui.setText(document.getElementById('status'), ui.getStatus(state));
+    const status = document.getElementById('status');
+    ui.setText(status, ui.getStatus(state));
+    status.dataset.connected = String(state.configured && state.connected);
     const reading = state.chatMode === 'reading';
     readingButton.title = reading ? '收起为紧凑对话' : '展开阅读';
     readingButton.setAttribute('aria-label', readingButton.title);
@@ -312,6 +342,7 @@
     handleReadingPosition();
   });
   document.getElementById('close-chat').addEventListener('click', () => ui.runAction(() => window.fish.hideChat(), showNotice));
+  document.getElementById('open-settings').addEventListener('click', () => ui.runAction(() => window.fish.showSettings(), showNotice));
   readingButton.addEventListener('click', toggleReading);
   ui.observeState(renderState, showNotice);
 })();

@@ -86,7 +86,6 @@
   pet.addEventListener('click', event => { if (event.detail === 0) toggleChat(); });
   pet.addEventListener('contextmenu', event => { event.preventDefault(); ui.runAction(() => window.fish.showMenu(), showError); });
   animation.addEventListener('error', () => showError('ANIMATION_FILE_INVALID'));
-  document.getElementById('open-settings').addEventListener('click', () => ui.runAction(() => window.fish.showSettings(), showError));
   unreadButton.addEventListener('click', () => ui.runAction(() => window.fish.showChat(), showError));
   ui.observeState(renderState, showError);
 })();

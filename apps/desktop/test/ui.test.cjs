@@ -21,24 +21,48 @@ function createEventTarget() {
   };
 }
 
-function createElement() {
-  let text = '';
+function createTextNode(text) {
+  return { nodeType: 3, textContent: text, get length() { return this.textContent.length; },
+    get isConnected() { return this.parentElement?.isConnected ?? false; } };
+}
+
+function walkText(element) {
+  return element.childNodes.flatMap(node => node.nodeType === 3 ? [node] : walkText(node));
+}
+
+function createElement(tagName = 'div') {
   let scrollTop = 0;
   const classes = new Set();
   const captures = new Set();
   const element = {
-    ...createEventTarget(), value: '', hidden: false, disabled: false, open: false, className: '', children: [],
+    ...createEventTarget(), nodeType: 1, tagName: tagName.toUpperCase(), value: '', hidden: false, disabled: false, open: false, className: '', childNodes: [],
+    get children() { return this.childNodes.filter(node => node.nodeType === 1); },
     dataset: {}, attributes: new Map(), scrollHeight: 100, clientHeight: 100, textWrites: 0, replacements: 0, appends: 0,
-    get textContent() { return text; },
-    set textContent(value) { text = value; this.textWrites += 1; this.children = []; },
-    get firstChild() { return { parentElement: this }; },
+    get textContent() { return this.childNodes.map(node => node.textContent).join(''); },
+    set textContent(value) { this.replaceChildren(); if (value) this.append(createTextNode(value)); this.textWrites += 1; },
+    get firstChild() { return this.childNodes[0] ?? null; },
     isConnected: true,
     getBoundingClientRect() { return { top: 0, bottom: 100 }; },
     measureText() { return this.getBoundingClientRect(); },
     get scrollTop() { return scrollTop; },
     set scrollTop(value) { scrollTop = Math.max(0, Math.min(value, this.scrollHeight - this.clientHeight)); },
-    replaceChildren(...children) { this.children = children; this.replacements += 1; },
-    append(...children) { this.children.push(...children); this.appends += children.length; },
+    replaceChildren(...children) {
+      for (const node of this.childNodes) { node.parentElement = null; if (node.nodeType === 1) node.isConnected = false; }
+      this.childNodes = []; this.append(...children); this.replacements += 1;
+    },
+    append(...children) {
+      for (let child of children) {
+        if (typeof child === 'string') child = createTextNode(child);
+        if (child.parentElement) {
+          const siblings = child.parentElement.childNodes;
+          siblings.splice(siblings.indexOf(child), 1);
+        }
+        child.parentElement = this;
+        if (child.nodeType === 1) child.isConnected = true;
+        this.childNodes.push(child);
+      }
+      this.appends += children.length;
+    },
     setAttribute(name, value) { this.attributes.set(name, value); },
     getAttribute(name) { return this.attributes.get(name); },
     classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); } },
@@ -65,12 +89,29 @@ async function createRenderer(name = 'chat', overrides = {}) {
     ...createEventTarget(), documentElement: createElement(), visibilityState: 'visible', focused: true,
     hasFocus() { return this.focused; },
     getElementById(id) { assert.ok(elements.has(id), `Missing element ${id}`); return elements.get(id); },
-    createElement,
+    createElement, createTextNode,
+    createTreeWalker(element) {
+      const nodes = walkText(element);
+      let index = 0;
+      return { nextNode() { return nodes[index++] ?? null; } };
+    },
     createRange() {
       return {
-        setStart(node, offset) { this.element = node.parentElement; this.offset = offset; },
-        setEnd() {},
-        getBoundingClientRect() { return this.element.measureText(this.offset); }
+        selectNodeContents(node) { this.node = node; this.whole = true; },
+        setStart(node, offset) { assert.ok(offset < node.length); this.node = node; this.offset = offset; this.whole = false; },
+        setEnd(node, offset) { assert.ok(offset <= node.length); },
+        getBoundingClientRect() {
+          let element = this.node.parentElement;
+          while (element.parentElement && element.className !== 'message-content') element = element.parentElement;
+          const nodes = walkText(element);
+          const preceding = nodes.slice(0, nodes.indexOf(this.node)).reduce((total, node) => total + node.length, 0);
+          if (this.whole) {
+            const start = element.measureText(preceding);
+            const end = element.measureText(preceding + this.node.length - 1);
+            return { top: start.top, bottom: end.bottom, height: end.bottom - start.top };
+          }
+          return element.measureText(preceding + this.offset);
+        }
       };
     }
   };
@@ -85,16 +126,16 @@ async function createRenderer(name = 'chat', overrides = {}) {
     fish[method] = (...args) => { calls.push({ method, args }); return Promise.resolve({ ok: true, data: {} }); };
   }
   Object.assign(fish, overrides);
-  const window = { ...createEventTarget(), fish, innerWidth: 384, innerHeight: 420 };
+  const window = { ...createEventTarget(), document, fish, innerWidth: 384, innerHeight: 500 };
   const frames = [];
   const timers = new Map();
   let timerId = 0;
   const context = vm.createContext({
-    document, window, requestAnimationFrame(callback) { frames.push(callback); },
+    document, window, NodeFilter: { SHOW_TEXT: 4 }, requestAnimationFrame(callback) { frames.push(callback); },
     setTimeout(callback) { timerId += 1; timers.set(timerId, callback); return timerId; },
     clearTimeout(id) { timers.delete(id); }
   });
-  for (const script of ['shared', name]) vm.runInContext(await fs.readFile(path.join(root, `${script}.js`), 'utf8'), context);
+  for (const script of name === 'chat' ? ['shared', 'markdown', name] : ['shared', name]) vm.runInContext(await fs.readFile(path.join(root, `${script}.js`), 'utf8'), context);
   return {
     elements, fish, document, window, calls, frames, timers, renderState: state => receiveState(state),
     async flushFrames() { for (const callback of frames.splice(0)) await callback(); }
@@ -306,7 +347,7 @@ function installReadingLayout(renderer, state) {
     return { top, bottom: top + 20 };
   };
   return async (mode, order) => {
-    const size = mode === 'compact' ? { width: 384, height: 420 } : { width: 760, height: 820 };
+    const size = mode === 'compact' ? { width: 384, height: 500 } : { width: 760, height: 820 };
     const resize = async () => {
       renderer.window.innerWidth = size.width;
       renderer.window.innerHeight = size.height;
@@ -379,6 +420,24 @@ for (const order of ['resize-first', 'state-first']) {
     }
   });
 }
+
+test('reading round trip anchors inside nested Markdown instead of indexing the first child', async () => {
+  const renderer = await createRenderer();
+  const state = createState([{ id: 'nested', role: 'assistant', text: '开头\n\n**' + '重点回复'.repeat(500) + '**\n\n`结尾`' }]);
+  renderer.renderState(state);
+  const content = renderer.elements.get('messages').children[0].children[1];
+  assert.ok(walkText(content).length > 1);
+  const changeLayout = installReadingLayout(renderer, state);
+  const history = renderer.elements.get('history');
+  history.scrollTop = 1607;
+  for (const mode of ['reading', 'compact']) {
+    renderer.fish.toggleReading = () => changeLayout(mode, 'state-first');
+    await renderer.elements.get('toggle-reading').dispatch('click');
+    await renderer.flushFrames();
+    await renderer.flushFrames();
+    assert.equal(history.scrollTop, mode === 'reading' ? 100 : 1607);
+  }
+});
 
 test('actual scrolling discards the old compact anchor and transfers the new text position back', async () => {
   const renderer = await createRenderer();
@@ -500,13 +559,44 @@ for (const outcome of ['rejected', 'throw', 'invalid-target', 'timeout']) {
   });
 }
 
-test('full original long messages are plain text with no clipping or HTML conversion', async () => {
+test('Markdown renders formatting for both roles without executing raw HTML', async () => {
+  const renderer = await createRenderer();
+  for (const role of ['assistant', 'user']) {
+    renderer.renderState(createState([{ id: 'm', role, text: '# 标题\n\n**重点**与 `code`\n\n<img src=x onerror=alert(1)>' }]));
+    const content = renderer.elements.get('messages').children[0].children[1];
+    const descendants = element => [element, ...element.children.flatMap(descendants)];
+    const tags = descendants(content).map(element => element.tagName);
+    for (const tag of ['H1', 'STRONG', 'CODE']) assert.ok(tags.includes(tag), tag);
+    assert.ok(!tags.includes('IMG'));
+    assert.ok(content.textContent.includes('<img src=x onerror=alert(1)>'));
+    const replacements = content.replacements;
+    const paragraph = content.children[1];
+    renderer.renderState(createState([{ id: 'm', role, text: '# 标题\n\n**重点**与 `code`\n\n<img src=x onerror=alert(1)>' }]));
+    assert.equal(content.replacements, replacements);
+    assert.equal(content.children[1], paragraph);
+  }
+});
+
+test('very long replies remain complete with a plain-text fallback rather than clipping', async () => {
   const renderer = await createRenderer();
   const text = '<img src=x onerror=alert(1)>\n' + '完整技术回复，不截断。\n'.repeat(20000);
   renderer.renderState(createState([{ id: 'm', role: 'assistant', text }]));
-  const article = renderer.elements.get('messages').children[0];
-  assert.equal(article.children[1].textContent, text);
-  assert.equal(article.children[1].children.length, 0);
+  const content = renderer.elements.get('messages').children[0].children[1];
+  assert.equal(content.textContent.replaceAll('\n', ''), text.replaceAll('\n', ''));
+});
+
+test('chat owns settings action and connection dot follows configured and connected state', async () => {
+  const renderer = await createRenderer();
+  for (const properties of [{}, { busy: true }, { connected: false }, { configured: false, connected: false }]) {
+    const state = createState([], properties);
+    renderer.renderState(state);
+    assert.equal(renderer.elements.get('status').dataset.connected, String(state.configured && state.connected));
+  }
+  await renderer.elements.get('open-settings').dispatch('click');
+  assert.deepEqual(getCalls(renderer, 'showSettings'), [[]]);
+  renderer.fish.showSettings = async () => ({ ok: false, code: 'LOCAL_ERROR' });
+  await renderer.elements.get('open-settings').dispatch('click');
+  assert.equal(renderer.elements.get('notice').hidden, false);
 });
 
 test('first real history after a hidden empty startup opens at latest without marking it read', async () => {
@@ -515,7 +605,7 @@ test('first real history after a hidden empty startup opens at latest without ma
   renderer.renderState(createState([], { sessionId: null, historyReady: false, connected: false, chatVisible: false, chatFocused: false }));
   const history = renderer.elements.get('history');
   const list = renderer.elements.get('messages');
-  list.append = (...children) => { list.children.push(...children); history.scrollHeight = 1200; };
+  list.append = (...children) => { list.childNodes.push(...children); history.scrollHeight = 1200; };
   renderer.renderState(createState([{ id: 'old', role: 'assistant', text: '首次历史' }], { chatVisible: false, chatFocused: false }));
   assert.equal(history.scrollTop, 1100);
   await renderer.flushFrames();
@@ -533,7 +623,7 @@ test('saved session id is not mistaken for loaded history and an empty baseline 
     renderer.renderState(createState([], { ...properties, historyReady: false, connected: false }));
     const history = renderer.elements.get('history');
     const list = renderer.elements.get('messages');
-    list.append = (...children) => { list.children.push(...children); history.scrollHeight = 1200; };
+    list.append = (...children) => { list.childNodes.push(...children); history.scrollHeight = 1200; };
     const messages = empty ? [] : [{ id: 'old', role: 'assistant', text: '启动历史' }];
     renderer.renderState(createState(messages, properties));
     assert.equal(history.scrollTop, empty ? 0 : 1100);
@@ -575,7 +665,7 @@ test('only focused readers already at bottom follow incoming messages', async ()
     history.scrollHeight = 600;
     history.scrollTop = 500;
     renderer.document.focused = focused;
-    list.append = (...children) => { list.children.push(...children); history.scrollHeight = 1200; };
+    list.append = (...children) => { list.childNodes.push(...children); history.scrollHeight = 1200; };
     renderer.renderState(createState([{ id: 'new', role: 'assistant', text: '新的真实回复' }]));
     assert.equal(history.scrollTop, focused ? 1100 : 500);
   }
@@ -885,8 +975,7 @@ test('pet click toggles, drag and cancellation never toggle, unread always opens
   assert.equal(renderer.elements.get('unread').hidden, false);
   await renderer.elements.get('unread').dispatch('click');
   assert.deepEqual(getCalls(renderer, 'showChat'), [[]]);
-  await renderer.elements.get('open-settings').dispatch('click');
-  assert.deepEqual(getCalls(renderer, 'showSettings'), [[]]);
+  assert.equal(renderer.elements.has('open-settings'), false);
   assert.equal(renderer.elements.get('error').hidden, true);
 });
 
@@ -909,7 +998,9 @@ test('approved compact styles keep original video scale, symmetric tails and sta
   const petCss = await fs.readFile(path.join(root, 'pet.css'), 'utf8');
   const settingsHtml = await fs.readFile(path.join(root, 'settings.html'), 'utf8');
   const settingsCss = await fs.readFile(path.join(root, 'settings.css'), 'utf8');
-  assert.doesNotMatch(chatHtml, /open-settings|brand-mark|<footer>|今天/);
+  assert.doesNotMatch(chatHtml, /brand-mark|<footer>|今天/);
+  assert.match(chatHtml, /id="open-settings"/);
+  assert.doesNotMatch(petHtml, /open-settings|pet-gear/);
   assert.match(chatHtml, /<h1>对话<\/h1>/);
   assert.match(chatHtml, /<textarea[^>]*rows="1"/);
   assert.match(chatHtml, /class="chat-tail"/);
@@ -923,11 +1014,17 @@ test('approved compact styles keep original video scale, symmetric tails and sta
     const rule = chatCss.split(`:root[data-anchor="${anchor}"] .chat-tail {`)[1].split('}')[0];
     assert.match(rule, /left: 12px;/);
   }
-  for (const [fontSize, pixels, lineHeight] of [['small', 12, '1.7'], ['medium', 14, '1.85'], ['large', 16, '1.9']]) {
+  for (const [fontSize, pixels, lineHeight] of [['small', 12, '1.45'], ['medium', 14, '1.5'], ['large', 16, '1.55']]) {
     assert.ok(chatCss.includes(`:root[data-font-size="${fontSize}"] { --message-font-size: ${pixels}px; --message-line-height: ${lineHeight}; }`));
   }
-  assert.match(chatCss, /\.message pre, #request-reply \{[^}]*font-size: var\(--message-font-size\); line-height: var\(--message-line-height\);/);
+  assert.match(chatCss, /\.message-content, #request-reply \{[^}]*font-size: var\(--message-font-size\); line-height: var\(--message-line-height\);/);
   assert.match(chatCss, /#message \{[^}]*font-size: var\(--message-font-size\); line-height: var\(--message-line-height\);/);
+  assert.match(chatCss, /#status\[data-connected="true"\]::before \{ background: #26834a;/);
+  assert.match(chatCss, /data-theme="dark"[^\n]*#status\[data-connected="true"\]::before \{ background: #70d995;/);
+  assert.doesNotMatch(chatCss, /\.message strong\s*\{/);
+  assert.match(chatCss, /\.markdown-task-item > input \+ p \{ display: inline;/);
+  assert.match(chatCss, /\.message-content pre::-webkit-scrollbar-thumb, \.markdown-table-wrap::-webkit-scrollbar-thumb \{ background: var\(--border\);/);
+  for (const alignment of ['left', 'center', 'right']) assert.ok(chatCss.includes(`.markdown-align-${alignment} { text-align: ${alignment}; }`));
   assert.doesNotMatch(chatCss, /data-chat-mode="reading"[^}]*font-size:|line-clamp|text-overflow:\s*ellipsis/);
   assert.match(petCss, /#pet \{[^}]*top: 22px;/);
   assert.match(petCss, /video \{[^}]*width: 320px; height: 180px; left: -92px; top: -27px;/);
@@ -951,7 +1048,7 @@ test('all renderer entrypoints preserve CSP and key entry exists only in setting
     if (name === 'settings') assert.match(html, /id="api-key" type="password" required minlength="16" maxlength="4096" autocomplete="off"/);
     else assert.doesNotMatch(html, /id="api-key"/);
   }
-  for (const name of ['shared', 'chat', 'settings', 'pet']) {
+  for (const name of ['shared', 'markdown', 'chat', 'settings', 'pet']) {
     const source = await fs.readFile(path.join(root, `${name}.js`), 'utf8');
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|\beval\(|\bfetch\(|\brequire\(|localStorage|sessionStorage|Authorization|keyCiphertext/);
   }

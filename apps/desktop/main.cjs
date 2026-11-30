@@ -221,7 +221,7 @@ function createWindows() {
   const area = screen.getPrimaryDisplay().workArea;
   petWindow.setBounds(fitBounds({ x: area.x + area.width - 156, y: area.y + area.height - 186,
     width: 136, height: 166 }, area));
-  compactWindow = new BaseWindow({ width: 384, height: 420, show: false, frame: false,
+  compactWindow = new BaseWindow({ width: 384, height: 500, show: false, frame: false,
     transparent: true, resizable: false, maximizable: false, alwaysOnTop: true, skipTaskbar: true,
     hasShadow: false, title: 'Fish Desktop · 对话', backgroundColor: '#00000000', icon });
   readerWindow = new BaseWindow({ width: 760, height: 820, show: false, frame: false,

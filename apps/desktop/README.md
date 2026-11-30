@@ -1,16 +1,16 @@
 # Fish Desktop · Windows 薄客户端
 
-[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.1/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1)
+[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/desktop-v0.1.6/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.1.6)
 
 通过 dsh-fish-bridge 连接已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish)，以桌面宠物形象显示真实会话、工作状态与本地透明动画。没有模型 SDK、提示词、人设引擎、预设台词、自动对话、语音或本地监听端口。单击形象展开聊天，拖动只移动窗口，这些操作不产生模型请求。
 
 ## 下载与要求
 
-- 当前客户端 **0.1.5**，沿用 [v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1) 发布的包，兼容插件 **0.3.1**；本轮仅更新服务端插件，无需重新下载桌面端。
-- 下载 [Fish-Desktop-0.1.5-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip)，使用 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS) 核对本次产物。
+- 客户端 **0.1.6**，桌面独立版本 Tag 为 [desktop-v0.1.6](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.1.6)，配合插件 **0.3.1** 使用；本次不升级或重新发布插件包。
+- 下载 [Fish-Desktop-0.1.6-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip)，使用同一 Tag 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/SHA256SUMS) 校验。此 Release 仅包含 Windows ZIP 与校验和。
 - 面向 **Windows 10/11 x64**，UI 当前为中文；不提供 macOS、Linux 或移动端。桌面无需安装 Node、DSH、鱼插件或模型 SDK。
 - 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.1/README.md#requirements)。
-- 包未签名，**尚未完成 Windows 实机验收**。离线测试、浏览器检查与 Linux 跨平台构建不代表 DPAPI、原生透明度、多屏 DPI 或 SmartScreen 已验证。核对可信来源，不建议绕过企业应用控制策略。
+- 包未签名；**界面预览已由用户验收，完整 Windows 实机验收仍待完成**。预览、离线测试与 Linux 跨平台构建不代表完整安全、DPAPI、原生透明度、多屏 DPI 或 SmartScreen 已验证。核对可信来源，不建议绕过企业应用控制策略。
 - Key 代表主人私聊权限，能读近期对话、发送消息并间接使用鱼已授权的工具。全部客户端共用一把固定 Key，没有设备级撤销；不要分享或使用模型 Key 代替。
 
 <p>
@@ -22,7 +22,7 @@
   <a href="../../docs/assets/desktop-settings.png"><img src="../../docs/assets/desktop-settings.png" width="47%" alt="独立设置"></a>
 </p>
 
-截图来自实际 UI，使用虚构演示对话，未连接真实服务，不是 Windows 实机验收记录。
+截图来自此前版本的实际 UI，使用虚构演示对话，未连接真实服务；尚未更新本轮布局与 Markdown 样式，也不是 Windows 实机验收记录。
 
 ## 首次连接
 
@@ -36,12 +36,12 @@
 
 ## 日常操作
 
-- **聊天与移动**：单击形象展开／收起，拖动只移动位置。悬停或键盘聚焦出现齿轮，右键形象或托盘也能打开对话、设置或退出。关闭窗口只隐藏，保留草稿与待确认请求；退出客户端不终止服务端的鱼。
-- **发送**：连接正常且无进行中请求时，Enter 或发送图标提交，Shift+Enter 换行；中文输入法选词时 Enter 不发送。单条最多 4000 个 UTF-16 码元，后端独立验证。正文可选择复制，只显示纯文本，不执行 HTML、不转换 Markdown。
-- **紧凑与阅读模式**：紧凑聊天为 384×420，贴近人物，空间不足时换侧或限制在工作区。默认置顶；打开设置暂时取消桌宠与聊天置顶，关闭后恢复（阅读模式不置顶）。失焦不会收起，单击形象、收起按钮或聊天内 Esc 才隐藏。展开后为可移动、可调整大小的阅读窗口，显示任务栏入口；两种模式复用同一页面，不重载、不重发、不丢草稿与阅读位置。
+- **聊天与移动**：单击形象展开／收起，拖动只移动位置。设置齿轮位于对话框标题栏，右键形象或托盘也能打开对话、设置或退出。关闭窗口只隐藏，保留草稿与待确认请求；退出客户端不终止服务端的鱼。
+- **发送**：连接正常且无进行中请求时，Enter 或发送图标提交，Shift+Enter 换行；中文输入法选词时 Enter 不发送。单条最多 4000 个 UTF-16 码元，后端独立验证。正文可选择复制，支持常用 Markdown 子集：标题、强调、删除线、列表、只读任务项、引用、代码块和表格。不执行 HTML，不加载远程图片；链接与图片显示说明及可复制地址，不触发导航。复杂或超出解析预算的内容按原文显示，不截断；请求查询恢复区保留纯文本原文。
+- **紧凑与阅读模式**：紧凑聊天为 384×500，向上增加阅读空间；常规锚点位置较此前水平向人物靠近 16px、垂直靠近 8px，空间不足时换侧或限制在工作区。默认置顶；打开设置暂时取消桌宠与聊天置顶，关闭后恢复（阅读模式不置顶）。失焦不会收起，单击形象、收起按钮或聊天内 Esc 才隐藏。展开后为可移动、可调整大小的阅读窗口，显示任务栏入口；两种模式复用同一页面，不重载、不重发、不丢草稿与阅读位置。
 - **未读**：新的真实 assistant 消息在人物左上显示不含正文的主题色气泡，不抢焦点。首次历史与旧事件重放不计未读；聊天可见、聚焦且读到末尾才清除当前版本的未读。阅读旧消息或在其他应用工作时保留，未读状态仅在本次运行内存中保存。
-- **外观**：首次初始化为明亮主题／中号字；设置可切换明亮／深色，不跟随系统。小／中／大正文分别为 12／14／16px，行高为 1.7／1.85／1.9，作用于正文、用户气泡、恢复回复和输入框，不缩放标题按钮。偏好立即原子保存，重启保留。
-- **状态与动画**：服务端空闲播放“东张西望”，忙碌播放“写代码”，未配置或断线播放“原地小憩沉眠”。动画不是鱼发言，断线显示状态未知，不能视为空闲。长回复不在 UI 裁切；单个 HTTP 响应超过 32 MiB 会明确报错，不假装完整展示。
+- **外观**：首次初始化为明亮主题／中号字；设置可切换明亮／深色，不跟随系统。小／中／大正文分别为 12／14／16px，行高为 1.45／1.5／1.55，作用于正文、用户气泡、恢复回复和输入框，不缩放标题按钮。偏好立即原子保存，重启保留。
+- **状态与动画**：连接正常时，对话框状态文字左侧的小点为绿色；未配置或断线恢复灰色，并保留状态文字。服务端空闲播放“东张西望”，忙碌播放“写代码”，未配置或断线播放“原地小憩沉眠”。动画不是鱼发言，断线显示状态未知，不能视为空闲。长回复不在 UI 裁切；单个 HTTP 响应超过 32 MiB 会明确报错，不假装完整展示。
 
 ## 排障与未知请求
 
@@ -88,11 +88,11 @@ npm ci
 npm test
 npm start
 npm run dist:win
-Compress-Archive -Path 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\win-unpacked\*' -DestinationPath 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.5-win-x64.zip'
-Get-FileHash -Algorithm SHA256 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.5-win-x64.zip'
+Compress-Archive -Path 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\win-unpacked\*' -DestinationPath 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.6-win-x64.zip'
+Get-FileHash -Algorithm SHA256 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.6-win-x64.zip'
 ```
 
-`dist:win` 生成 `dist/win-unpacked/`，必须整体分发。也可用 `npm run pack:win` 直接生成 ZIP；上传文件名统一为 `Fish-Desktop-0.1.5-win-x64.zip`。**发布 0.1.5 必须更新版本并重新构建**，核对包内版本信息，再从最终 ZIP 生成 `SHA256SUMS`，不能改名复用旧包或旧哈希。
+`dist:win` 生成 `dist/win-unpacked/`，必须整体分发。也可用 `npm run pack:win` 直接生成 ZIP；上传文件名统一为 `Fish-Desktop-0.1.6-win-x64.zip`。**发布 0.1.6 必须核对版本并重新构建**，核对包内版本信息，再从最终 ZIP 生成 `SHA256SUMS`，不能改名复用旧包或旧哈希。
 
 Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平台资源编辑器嵌入 `assets/icon.png` 并更新版本；`signExecutable:false` 只禁用签名，不禁用图标编辑。512px 透明角色衍生图标用于 EXE、窗口和托盘，不改变三段动画。构建成功不代表 Windows 运行验收。
 

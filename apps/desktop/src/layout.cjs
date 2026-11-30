@@ -10,11 +10,11 @@ function fitBounds(bounds, area) {
 
 function placeChat(pet, area) {
   const width = Math.min(384, area.width);
-  const height = Math.min(420, area.height);
-  const left = pet.x - width + 36;
-  const right = pet.x + pet.width - 36;
-  const above = pet.y + 40 - height;
-  const below = pet.y + pet.height - 24;
+  const height = Math.min(500, area.height);
+  const left = pet.x - width + 52;
+  const right = pet.x + pet.width - 52;
+  const above = pet.y + 48 - height;
+  const below = pet.y + pet.height - 32;
   const horizontal = left >= area.x ? 'left' : 'right';
   const vertical = above >= area.y ? 'upper' : 'lower';
   const desired = { x: horizontal === 'left' ? left : right,

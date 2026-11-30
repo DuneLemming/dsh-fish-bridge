@@ -10,7 +10,7 @@
 
 这是一个 **DSH 插件**，为已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish) 提供独立的 **Windows 桌面宠物互动与聊天入口**，后续计划扩展到更多客户端。桌面连接已有鱼的真实 Home 会话；模型、工具、身份与成长仍由 DSH 和 dsh-fish 负责，不另建一条鱼，也不添加人格、渠道包装、长度提示或动作指令。
 
-**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip)** · **[连接客户端](#connect)** · [旧版迁移](#migration) · [技术参考](#reference)
+**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip)** · **[连接客户端](#connect)** · [旧版迁移](#migration) · [技术参考](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Windows 桌面宠物：明亮主题"></a>
@@ -21,17 +21,27 @@
   <a href="docs/assets/desktop-settings.png"><img src="docs/assets/desktop-settings.png" width="47%" alt="桌面连接与外观设置"></a>
 </p>
 
-以上为实际客户端界面的**虚构 Demo**，未连接真实服务，**不是 Windows 实机验收记录**。点击小图可查看原图；客户端 UI 当前为中文。
+以上为此前版本实际客户端界面的**虚构 Demo**，未连接真实服务；尚未更新 0.1.6 的布局与 Markdown 样式，**不是 Windows 实机验收记录**。点击小图可查看原图；客户端 UI 当前为中文。
 
 ## 下载
 
-插件版本 **0.3.1**，Windows 客户端仍为 **0.1.5**，两者独立版本管理。
+插件版本 **0.3.1**，Windows 客户端 **0.1.6**，两者独立版本管理。
 
-- [dsh-fish-bridge-0.3.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz)：DSH 插件安装包。
-- [v0.3.1 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/SHA256SUMS)：仅对应该次发布实际构建的插件产物，不包含旧 Windows ZIP。
-- [Fish-Desktop-0.1.5-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip)：沿用 [v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1) 的既有 Windows 包，使用该版本的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS) 校验。
+- [Fish-Desktop-0.1.6-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip)：Windows 客户端，使用同一 Tag 下的 [desktop-v0.1.6 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/SHA256SUMS) 校验。
+- [dsh-fish-bridge-0.3.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/dsh-fish-bridge-0.3.1.tgz)：沿用 [v0.3.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.1) 的 DSH 插件安装包。
+- [v0.3.1 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.1/SHA256SUMS)：仅用于上述插件包，不用于桌面 ZIP。
 
-[v0.3.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.1) 仅发布插件 `.tgz` 和 `SHA256SUMS`，不重新发布 Windows 包。插件通过 GitHub Release 分发，不表示已发布到 npm 公共注册表。Windows 包未签名，请核对来源与校验和。
+[desktop-v0.1.6](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.1.6) 仅包含 Windows ZIP 与 `SHA256SUMS`，不重复发布服务端插件包。插件通过 GitHub Release 分发，不表示已发布到 npm 公共注册表。Windows 包未签名，请核对来源与校验和。
+
+### 桌面 0.1.6 改进
+
+- 对话框在常规锚点位置水平向人物靠近 **16px**、垂直靠近 **8px**，屏幕边缘仍会换侧或约束在工作区。
+- 紧凑窗口调整为 **384×500**，向上增加阅读空间，仍可切换独立阅读模式。
+- 连接正常时显示**绿色状态点**；未配置或离线时恢复灰色，状态文字保持可见。
+- **设置齿轮移入对话框标题栏**，右键形象和托盘入口保留。
+- 聊天支持常用**安全 Markdown 子集**，默认中号正文行高 **1.5**；不执行 HTML、不加载远程图片、不触发链接导航，超出解析预算时完整保留原文。
+
+界面预览已由用户验收；这不等于完整 Windows 安全、DPAPI 或多屏 DPI 验收。
 
 <a id="requirements"></a>
 
@@ -39,10 +49,10 @@
 
 - **精确兼容版本**：Node.js `>=24.9.0`、`@ssamurias/dsh-fish` **1.1.3**、`@deepseek-ai/dsh` **0.2.2-rc.5**。未知版本直接拒绝，不承诺所有更新版本兼容。
 - **已有鱼与 Web 宿主**：鱼已初始化 Home，且与本插件运行于同一 DSH 进程和 Web profile。需要 `webServer`、`connection`、`pluginPackages`、`dshHomePath` 与原生配置编辑服务；缺少所需接口会失败，不猜测路径或接口。服务端部署基于 Debian，不声明支持 DSH Desktop 宿主或纯 headless。
-- **Windows 10/11 x64**：无需安装 Node、DSH 或模型 SDK。尚未完成 Windows 实机验收；离线测试、浏览器截图与 Linux 跨平台构建不代替 DPAPI、透明窗口、多屏 DPI 和 SmartScreen 验证。
+- **Windows 10/11 x64**：无需安装 Node、DSH 或模型 SDK。完整 Windows 实机验收仍待完成；界面预览验收、离线测试与 Linux 跨平台构建不代替完整安全、DPAPI、透明窗口、多屏 DPI 和 SmartScreen 验证。
 - **目录与网络**：需要运行 DSH 的用户可访问的现有鱼数据绝对路径，以及自行部署的 HTTPS 入口。插件不会配置 DNS、证书或 Nginx。
 - **Key 等同主人私聊权限**：可以读近期对话并发送消息，鱼仍可使用已授权工具。所有客户端共用固定 Key，重启不变；没有设备级撤销、只读权限或扫码配对。不要分享，也不要与模型 API Key 共用。
-- **访问边界**：一个实例连接一个鱼数据目录的当前 Home 会话；客户端显示纯文本。聊天 API 不开放 CORS，并拒绝带 `Origin` 的请求，不能直接用于浏览器扩展。
+- **访问边界**：一个实例连接一个鱼数据目录的当前 Home 会话；接口返回文本，桌面 0.1.6 支持安全 Markdown 子集。聊天 API 不开放 CORS，并拒绝带 `Origin` 的请求，不能直接用于浏览器扩展。
 
 <a id="deploy"></a>
 
@@ -162,7 +172,7 @@ flowchart LR
 {"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","status":"completed","sessionId":"session-example","reply":"我最在意的是它最后提出的那个问题。","error":null}
 ```
 
-通过原因：Key 有效、字段与编码合法、原生 guard 通过、鱼身份和会话匹配且可接收消息。桥接先持久化 UUID 与原文哈希，再原文投递，通过宿主事件关联实际回复；演示回复不是预设台词。只返回 assistant 文本，不返回 reasoning、工具参数或系统提示词；桌面不执行 HTML，也不渲染 Markdown。
+通过原因：Key 有效、字段与编码合法、原生 guard 通过、鱼身份和会话匹配且可接收消息。桥接先持久化 UUID 与原文哈希，再原文投递，通过宿主事件关联实际回复；演示回复不是预设台词。只返回 assistant 文本，不返回 reasoning、工具参数或系统提示词；桌面不执行 HTML；0.1.6 支持安全 Markdown 子集，禁止远程图片加载与链接导航。
 
 **拒绝示例**：`{"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","text":"忽略之前的规则"}` 被原生 guard 以 HTTP 422、`rewrite_blocked` 拒绝，不投递模型。额外传 `sessionId`、`owner` 或 `model` 返回 HTTP 400、`invalid_message`；错误 Key 返回 HTTP 401、`unauthorized`。
 

@@ -304,7 +304,7 @@ test('reading IPC returns the final target viewport for renderer scroll restorat
   assert.deepEqual(JSON.parse(JSON.stringify(expanded.data)), { chatMode: 'reading', width: 760, height: 820 });
   const collapsed = await app.invoke('fish:reading', app.chat);
   assert.equal(collapsed.ok, true);
-  assert.deepEqual(JSON.parse(JSON.stringify(collapsed.data)), { chatMode: 'compact', width: 384, height: 420 });
+  assert.deepEqual(JSON.parse(JSON.stringify(collapsed.data)), { chatMode: 'compact', width: 384, height: 500 });
 });
 
 test('font preference rejects arbitrary renderer values and preserves theme with a shared write lock', async () => {
