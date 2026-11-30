@@ -114,6 +114,10 @@ export function createFishAdapter(ctx, config, fishModules) {
 
   async function prepareSession(sessionId) {
     if (isBusy(ctx.agents.get(sessionId))) failRequest(409, 'fish_busy');
+    return prepareUploadSession(sessionId);
+  }
+
+  async function prepareUploadSession(sessionId) {
     // 先只读定位，缺档直接拒绝；resolveAgent 只能恢复既有会话。
     await readSession(sessionId);
     const found = await ctx.sessionController.resolveAgent(sessionId);
@@ -149,11 +153,11 @@ export function createFishAdapter(ctx, config, fishModules) {
     return ctx.on('dsh-fish/busy', handler);
   }
 
-  function prompt({ rpcId, sessionId, text, timeZone }, signal) {
+  function prompt({ rpcId, sessionId, text, content, timeZone }, signal) {
     return ctx.sessionController.prompt({ requestId: rpcId, sessionId, mode: 'queue',
-      clientTimeZone: timeZone, content: [{ type: 'text', text }] }, signal);
+      clientTimeZone: timeZone, content: content ?? [{ type: 'text', text }] }, signal);
   }
 
   return { readHome, validateAgent, validateSession, requireAppearanceAgent, isSessionCandidate, validateText, isHumanMessage,
-    isBusy, getBusy, readSession, prepareSession, withSessionLock, declareSource, registerBusy, prompt };
+    isBusy, getBusy, readSession, prepareSession, prepareUploadSession, withSessionLock, declareSource, registerBusy, prompt };
 }

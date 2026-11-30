@@ -10,7 +10,7 @@
 
 A **DSH plugin and standalone Windows desktop pet client** for your existing [dsh-fish](https://github.com/mochi-fish/dsh-fish), with more clients planned. Click the character to chat with the fish's existing Home session. DSH and dsh-fish continue to own its identity, tools, models, and growth. The bridge sends your original text without adding a persona, channel wrapper, response-length instruction, or action prompt.
 
-**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/Fish-Desktop-0.1.7-win-x64.zip)** · **[Connect](#connect)** · [Upgrade from 0.2.x](#migration) · [Technical reference](#reference)
+**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)** · **[Connect](#connect)** · [Upgrade from 0.2.x](#migration) · [Technical reference](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Desktop pet in the light theme"></a>
@@ -25,15 +25,15 @@ These screenshots show an earlier client's actual pages with **fictional demo da
 
 ## Downloads
 
-Release versions: bridge plugin **0.3.2** and Windows client **0.1.7**, versioned independently.
+Release versions: bridge plugin **0.3.3** and Windows client **0.1.8**, versioned independently.
 
-This release adds Home-only appearance tools and a thinking animation. See the [appearance guide](docs/appearance.md#english-summary) for behavior and allow-list authorization.
+This release fixes live DSH user-message synchronization, merges recovered replies into chat, adds time separators and persistent pet topmost behavior, and supports native image/file uploads. See the [conversation and attachments guide](docs/conversation-attachments.md#english-summary) for paired upgrades and attachment proxy configuration.
 
-- [dsh-fish-bridge-0.3.2.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/dsh-fish-bridge-0.3.2.tgz): DSH plugin bundle.
-- [Fish-Desktop-0.1.7-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/Fish-Desktop-0.1.7-win-x64.zip): Windows client.
-- [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/SHA256SUMS): checksums for both release packages.
+- [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz): DSH plugin bundle.
+- [Fish-Desktop-0.1.8-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip): Windows client.
+- [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS): checksums for both release packages.
 
-[v0.3.2](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.2) provides these three assets, not a publication to the public npm registry. The Windows package is unsigned. The maintainer explicitly skipped preview acceptance for this release; full native Windows acceptance remains outstanding.
+[v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) provides these three assets, not a public npm publication. The Windows package is unsigned; full native Windows acceptance remains outstanding.
 
 ### Appearance control
 
@@ -71,7 +71,7 @@ These steps are for a fresh installation. **Existing 0.2.x users must migrate th
 In DSH Web, open **Plugins → Add plugin → Install third-party plugin** (`插件 → 添加插件 → 安装第三方插件`). Enter this direct release asset URL in the package/address field:
 
 ```text
-https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/dsh-fish-bridge-0.3.2.tgz
+https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz
 ```
 
 After installation, click **Enable now** (`立即启用`), refresh the page, and sign in as the **owner**. Open **Settings → dsh-fish-bridge**. No source checkout or manual Key generation is required.
@@ -194,12 +194,12 @@ DSH owner login links and signed cookies grant owner access; do not share them. 
 
 ## Upgrade from 0.2.x and maintain state
 
-**Upgrading from 0.2.x to 0.3.x changes configuration format. Migrate the existing ledger before first enablement.** Do not initialize fresh state and discard the old SQLite database. Existing 0.3.0 installations can upgrade directly to 0.3.2 without migrating configuration, Keys, or the database.
+**Upgrading from 0.2.x to 0.3.x changes configuration format. Migrate the existing ledger before first enablement.** Do not initialize fresh state and discard the old SQLite database. Existing 0.3.x installations retain configuration and Keys when upgrading to 0.3.3; the bridge adds a `replyMessages` database column automatically. Keep a complete backup before upgrading and restore the old-version backup for rollback. See the [upgrade guide](docs/conversation-attachments.md).
 
 1. Ensure the fish and bridge have no running, queued, or uncertain requests. Verify unknown results in DSH Web. Disable the old bridge through plugin management and confirm its listener and SQLite database are closed. If the host requires a restart, wait for all shared DSH sessions to become idle.
 2. Back up the complete private state, profile configuration, and proxy configuration with encryption. Retain `api-key`, `bridge.sqlite`, and any `bridge.sqlite-wal` / `bridge.sqlite-shm`; copying only an open SQLite main file is insufficient.
-3. Move the complete state to **`DSH_HOME/dsh-fish-bridge`** before enabling 0.3.2. Preserve access for the DSH user, directory mode `0700`, and Key mode `0600`. Do not overwrite an existing target or share this directory between running instances.
-4. Replace `adapter.root` with `fishRoot`; keep `publicUrl`, `port`, and `timeZone`; remove `adapter`, `stateDir`, and `keyFile`. Install 0.3.2 with only the [four fields](#deploy), then check the saved settings, original Key, and event cursor.
+3. Move the complete state to **`DSH_HOME/dsh-fish-bridge`** before enabling 0.3.3. Preserve access for the DSH user, directory mode `0700`, and Key mode `0600`. Do not overwrite an existing target or share this directory between running instances.
+4. Replace `adapter.root` with `fishRoot`; keep `publicUrl`, `port`, and `timeZone`; remove `adapter`, `stateDir`, and `keyFile`. Install 0.3.3 with only the [four fields](#deploy), then check the saved settings, original Key, and event cursor.
 5. Move any Nginx include out of the source directory into the system configuration directory, update the reference, validate, and reload. **The fish's own data stays in place.**
 
 Backups must retain the complete private state. Losing SQLite loses deduplication and event cursors. Fish identity and full history remain in fish data and DSH home; the bridge ledger is not the authoritative fish history. Restart reconciles outcomes without resending.
@@ -214,7 +214,7 @@ Download the plugin `.tgz` and matching `SHA256SUMS` into `/absolute/path/to/fis
 ```bash
 cd /absolute/path/to/fish-bridge-release
 sha256sum --check --ignore-missing SHA256SUMS
-dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.2.tgz --ignore-scripts
+dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.3.tgz --ignore-scripts
 ```
 
 Checksums cover only downloaded files. An offline host must already have the profile's required dependencies. Follow the Web settings flow afterward; do not generate a Key manually.

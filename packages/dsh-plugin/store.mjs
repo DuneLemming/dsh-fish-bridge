@@ -17,6 +17,9 @@ export function openStore(file) {
       id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL UNIQUE, payload TEXT NOT NULL
     );
   `);
+  if (!db.prepare('PRAGMA table_info(requests)').all().some(column => column.name === 'replyMessages')) {
+    db.exec("ALTER TABLE requests ADD COLUMN replyMessages TEXT NOT NULL DEFAULT '[]'");
+  }
   db.prepare("UPDATE requests SET status='uncertain', error='bridge_restarted' WHERE status IN ('submitting','accepted','running')").run();
   return {
     db,
@@ -33,15 +36,16 @@ export function openStore(file) {
       return db.prepare("SELECT * FROM requests WHERE status IN ('submitting','accepted','running','uncertain')").all();
     },
     insertRequest(record) {
-      db.prepare('INSERT INTO requests VALUES (?, ?, ?, ?, ?, NULL, ?, NULL, ?)')
+      db.prepare('INSERT INTO requests (requestId,textHash,sessionId,rpcId,status,turn,reply,error,createdAt) VALUES (?, ?, ?, ?, ?, NULL, ?, NULL, ?)')
         .run(record.requestId, record.textHash, record.sessionId, record.rpcId, 'submitting', '', Date.now());
     },
     updateRequest(requestId, fields) {
       const record = this.getRequest(requestId);
       if (!record) throw new Error('request_missing');
       const next = { ...record, ...fields };
-      db.prepare('UPDATE requests SET status=?, turn=?, reply=?, error=? WHERE requestId=?')
-        .run(next.status, next.turn, next.reply, next.error, requestId);
+      db.prepare('UPDATE requests SET status=?, turn=?, reply=?, error=?, replyMessages=? WHERE requestId=?')
+        .run(next.status, next.turn, next.reply, next.error,
+          typeof next.replyMessages === 'string' ? next.replyMessages : JSON.stringify(next.replyMessages), requestId);
       return this.getRequest(requestId);
     },
     hasActive() {
@@ -54,13 +58,21 @@ export function openStore(file) {
     getCursor() {
       return db.prepare('SELECT COALESCE(MAX(id),0) AS cursor FROM events').get().cursor;
     },
-    readEvents(after, limit) {
+    readEvents(after, limit, conversation = false) {
       const cursor = this.getCursor();
       const first = db.prepare('SELECT MIN(id) AS id FROM events').get().id;
       if (after > cursor || (first !== null && after < first - 1)) failRequest(409, 'cursor_expired');
       const rows = db.prepare('SELECT id,payload FROM events WHERE id>? ORDER BY id LIMIT ?').all(after, limit);
-      const events = rows.map(row => ({ ...JSON.parse(row.payload), id: row.id }));
-      return { events, cursor: events.length ? events.at(-1).id : after };
+      const scanned = rows.map(row => ({ ...JSON.parse(row.payload), id: row.id }));
+      const events = conversation ? scanned.map(event => ['assistant', 'user'].includes(event.kind)
+        ? { ...event, time: Number.isFinite(event.time) ? event.time : null, attachments: event.attachments ?? [] } : event) : scanned.filter(event => event.kind !== 'user').flatMap(event => {
+        if (event.kind !== 'assistant') return [event];
+        if (!event.text) return [];
+        const { id, kind, sessionId, messageId, text, requestId } = event;
+        return [{ id, kind, sessionId, messageId, text, ...(requestId ? { requestId } : {}) }];
+      });
+      // A legacy page can contain only hidden users: still advance over the full scanned batch.
+      return { events, cursor: rows.length ? rows.at(-1).id : after };
     },
     closeStore() {
       db.close();

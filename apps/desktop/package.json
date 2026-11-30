@@ -1,6 +1,6 @@
 {
   "name": "fish-desktop-client",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "description": "Presentation-only Windows desktop pet for the Fish HTTPS bridge",
   "author": "Fish Desktop contributors",

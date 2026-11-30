@@ -10,7 +10,7 @@
 
 这是一个 **DSH 插件**，为已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish) 提供独立的 **Windows 桌面宠物互动与聊天入口**，后续计划扩展到更多客户端。桌面连接已有鱼的真实 Home 会话；模型、工具、身份与成长仍由 DSH 和 dsh-fish 负责，不另建一条鱼，也不添加人格、渠道包装、长度提示或动作指令。
 
-**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/Fish-Desktop-0.1.7-win-x64.zip)** · **[连接客户端](#connect)** · [旧版迁移](#migration) · [技术参考](#reference)
+**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)** · **[连接客户端](#connect)** · [旧版迁移](#migration) · [技术参考](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Windows 桌面宠物：明亮主题"></a>
@@ -25,15 +25,15 @@
 
 ## 下载
 
-正式版本：桥接插件 **0.3.2**、Windows 客户端 **0.1.7**，两者独立版本管理。
+正式版本：桥接插件 **0.3.3**、Windows 客户端 **0.1.8**，两者独立版本管理。
 
-本次增加 Home 专属形象读取／切换工具和“在琢磨事情”动画。功能与工具白名单授权见[形象工具指南](docs/appearance.md)。
+本次修复 DSH 人类消息实时同步，合并请求恢复回复，增加时间分隔、人物持续置顶，以及原生图片／附件发送。两端配套升级和附件反代配置见[会话与附件指南](docs/conversation-attachments.md)。
 
-- [dsh-fish-bridge-0.3.2.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/dsh-fish-bridge-0.3.2.tgz)：DSH 插件安装包。
-- [Fish-Desktop-0.1.7-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/Fish-Desktop-0.1.7-win-x64.zip)：Windows 客户端。
-- [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/SHA256SUMS)：同时校验本次插件与桌面包。
+- [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz)：DSH 插件安装包。
+- [Fish-Desktop-0.1.8-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)：Windows 客户端。
+- [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS)：同时校验本次插件与桌面包。
 
-[v0.3.2](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.2) 提供上述三个附件，不表示已发布到 npm 公共注册表。Windows 包未签名；本次由维护者决定跳过预览验收直接发布，完整 Windows 实机验收仍未完成。
+[v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 提供上述三个附件，不表示已发布到 npm 公共注册表。Windows 包未签名，完整 Windows 实机验收仍未完成。
 
 ### 形象能力
 
@@ -71,7 +71,7 @@
 在 DSH Web 左侧选择 **插件 → 添加插件 → 安装第三方插件**，在**包名或地址**中填写：
 
 ```text
-https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/dsh-fish-bridge-0.3.2.tgz
+https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz
 ```
 
 安装完成后点击 **立即启用**，刷新页面，以 **owner（主人）** 身份进入 **设置 → dsh-fish-bridge**。此流程使用 HTTPS `.tgz` 地址，无需源码目录或手工生成 Key。
@@ -194,12 +194,12 @@ DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访�
 
 ## 从 0.2.x 迁移与维护
 
-**从 0.2.x 升级到 0.3.x 涉及配置格式变更。先迁移台账，再首次加载新插件**；不能先让新插件自动创建空状态，再遗弃原有 SQLite。已使用 0.3.0 的用户可直接升级到 0.3.2，无需迁移配置、Key 或数据库。
+**从 0.2.x 升级到 0.3.x 涉及配置格式变更。先迁移台账，再首次加载新插件**；不能先让新插件自动创建空状态，再遗弃原有 SQLite。0.3.x 用户可保留配置和 Key 升级到 0.3.3；新版自动新增 `replyMessages` 数据库列。升级前保留完整备份，回退请恢复旧版兼容备份，详见[会话与附件指南](docs/conversation-attachments.md#升级与反代)。
 
 1. 确认鱼与桥接没有运行、排队或待确认请求，未知结果先由主人核实。通过插件管理页停用旧桥接，确认端口释放、SQLite 已关闭；若宿主要求重启，再等待共享 DSH 的全部会话空闲。
 2. 完整加密备份旧私有状态目录、profile 配置与反代配置。保留原 `api-key`、`bridge.sqlite` 及存在的 `bridge.sqlite-wal` / `bridge.sqlite-shm`；不要只复制仍打开的 SQLite 主文件。
 3. 在新插件首次加载前，将原状态完整迁移到 **`DSH_HOME/dsh-fish-bridge`**，保持 DSH 用户可访问、目录 `0700`、Key `0600`。若目标已有状态，先核对来源与台账，不覆盖或合并未知数据库；不能让两个实例同时使用该目录。
-4. 将旧 profile 中 `adapter.root` 改为 `fishRoot`，保留 `publicUrl`、`port`、`timeZone`，删除 `adapter`、`stateDir`、`keyFile`，最终只保留[四字段配置](#deploy)。再安装 0.3.2，刷新设置核对已保存配置、Key 与历史游标。
+4. 将旧 profile 中 `adapter.root` 改为 `fishRoot`，保留 `publicUrl`、`port`、`timeZone`，删除 `adapter`、`stateDir`、`keyFile`，最终只保留[四字段配置](#deploy)。再安装 0.3.3，刷新设置核对已保存配置、Key 与历史游标。
 5. 把旧源码目录内的 Nginx include 迁到系统 Nginx 配置目录并更新引用，`nginx -t` 通过后重载。此次只迁桥接状态，**不迁移鱼自己的业务数据**。
 
 日常备份同样须完整保留私有状态；丢失 SQLite 会丢失去重与事件游标。鱼身份与完整历史仍位于鱼数据目录及 DSH home，桥接台账不是鱼历史事实源。重启只恢复结算，不补发消息。
@@ -214,7 +214,7 @@ DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访�
 ```bash
 cd /absolute/path/to/fish-bridge-release
 sha256sum --check --ignore-missing SHA256SUMS
-dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.2.tgz --ignore-scripts
+dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.3.tgz --ignore-scripts
 ```
 
 校验只覆盖本地已下载文件；离线主机还需具备当前 profile 所需依赖，不借机升级宿主。安装后仍按 Web 设置流程配置，不需手工生成 Key。

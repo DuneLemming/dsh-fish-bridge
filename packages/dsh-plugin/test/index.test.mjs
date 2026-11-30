@@ -52,7 +52,7 @@ async function reservePort() {
 
 test('入口声明标准插件名称和宿主依赖', () => {
   assert.equal(name, 'dsh-fish-bridge');
-  assert.deepEqual(inject, ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages', 'tools']);
+  assert.deepEqual(inject, ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages', 'tools', 'fileUploads', 'attachments']);
 });
 
 test('初装只注册连接向导，自动Key重载不变，不访问会话或监听聊天端口', async t => {

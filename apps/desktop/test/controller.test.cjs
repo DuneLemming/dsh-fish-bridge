@@ -242,14 +242,15 @@ test('event-only message ids are deduplicated without fabricating request replie
   const fixture = createFixture({ cursor: 10, sessionId: 'session-a', pendingRequestId: requestId });
   fixture.api.getRequest = async id => ({ requestId: id, status: 'completed', sessionId: 'session-a', reply: '恢复的完整回复', error: null });
   await fixture.controller.pollOnce();
-  assert.deepEqual(fixture.controller.messages, []);
+  assert.equal(fixture.controller.messages.length, 1);
+  assert.equal(fixture.controller.messages[0].text, '恢复的完整回复');
   assert.equal(fixture.controller.getSnapshot().unreadCount, 0);
   fixture.api.getEvents = async () => ({ cursor: 11, events: [
     { id: 11, kind: 'assistant', sessionId: 'session-a', requestId, text: '恢复的完整回复' }
   ] });
   await fixture.controller.pollOnce();
   await fixture.controller.pollOnce();
-  assert.deepEqual(fixture.controller.messages, [{ id: 'event-11', role: 'assistant', text: '恢复的完整回复' }]);
+  assert.deepEqual(fixture.controller.messages, [{ id: 'event-11', role: 'assistant', text: '恢复的完整回复', requestId }]);
   assert.equal(fixture.controller.lastRequest.reply, '恢复的完整回复');
   assert.equal(fixture.controller.getSnapshot().unreadCount, 1);
   assert.equal(fixture.controller.getSnapshot().unreadRevision, 1);
@@ -346,7 +347,8 @@ test('restart recovers pending UUID without retaining user plaintext', async () 
   await fixture.controller.pollOnce();
   assert.deepEqual(fixture.calls.request, [requestId]);
   assert.equal(fixture.controller.lastRequest.reply, reply);
-  assert.deepEqual(fixture.controller.messages, []);
+  assert.equal(fixture.controller.messages.length, 1);
+  assert.equal(fixture.controller.messages[0].text, reply);
   assert.equal(fixture.controller.getSnapshot().unreadCount, 0);
   assert.equal(fixture.controller.getSnapshot().unreadRevision, 0);
   assert.equal(fixture.controller.pendingRequestId, null);
@@ -452,4 +454,136 @@ test('appearance expires and publishes even while the next poll is pending', asy
   assert.equal(fixture.published.at(-1).appearancePose, 'auto');
   assert.equal(fixture.controller.appearanceTimer, null);
   await fixture.controller.stopPolling();
+});
+
+
+const limits = { maxCount: 5, maxFileBytes: 26214400, maxTotalBytes: 26214400,
+  imageMediaTypes: ['image/png'], maxImageBytes: 1024, maxImages: 4, maxImageTotalBytes: 2048 };
+function conversation(fixture) {
+  fixture.api.getStatus = async () => ({ version: 1, sessionId: 'session-a', busy: false, cursor: 10,
+    capabilities: { conversation: 2, attachments: limits } });
+}
+
+test('live DSH user messages arrive without unread increments and local echoes reconcile by requestId', async () => {
+  const f = createFixture(); conversation(f); await f.controller.pollOnce();
+  f.api.getEvents = async () => ({ cursor: 11, events: [{ id: 11, kind: 'user', sessionId: 'session-a', messageId: 'web-user', text: '来自DSH', time: 1000, attachments: [] }] });
+  await f.controller.pollOnce();
+  assert.equal(f.controller.messages[0].text, '来自DSH');
+  assert.equal(f.controller.getSnapshot().unreadCount, 0);
+  const sent = await f.controller.submitMessage('来自桌面');
+  f.api.getRequest = async id => ({ requestId: id, status: 'running', sessionId: 'session-a', reply: '', error: null, messages: [] });
+  f.api.getEvents = async () => ({ cursor: 13, events: [
+    { id: 12, kind: 'user', sessionId: 'session-a', messageId: 'canonical-user', requestId: sent.requestId, text: '来自桌面', time: 2000, attachments: [] },
+    { id: 13, kind: 'assistant', sessionId: 'session-a', messageId: 'answer', requestId: sent.requestId, text: '回复', time: 3000, attachments: [] }
+  ] });
+  await f.controller.pollOnce(); await f.controller.pollOnce();
+  assert.deepEqual(f.controller.messages.map(x => x.id), ['web-user', 'canonical-user', 'answer']);
+  assert.equal(f.controller.getSnapshot().unreadCount, 1);
+});
+
+test('v2 request restoration merges canonical assistant IDs without repeating earlier message text', async () => {
+  const f = createFixture({ cursor: 10, sessionId: 'session-a', pendingRequestId: requestId }); conversation(f);
+  const message = { id: 'canonical-answer', role: 'assistant', text: '完整结果', time: 1000, attachments: [], requestId };
+  f.api.getRequest = async id => ({ requestId: id, status: 'completed', sessionId: 'session-a', reply: '完整结果', error: null, messages: [message] });
+  await f.controller.pollOnce();
+  assert.equal(f.controller.messages.length, 1);
+  f.api.getEvents = async () => ({ cursor: 11, events: [{ ...message, id: 11, messageId: message.id, kind: 'assistant', sessionId: 'session-a' }] });
+  await f.controller.pollOnce();
+  assert.equal(f.controller.messages.length, 1);
+  assert.equal(f.controller.messages[0].id, 'canonical-answer');
+  assert.equal(f.controller.pendingRequestId, null);
+});
+
+test('attachment-only submission uploads to the same Home before sending one prompt and storing UUID', async () => {
+  const f = createFixture(); conversation(f); await f.controller.pollOnce();
+  const uploads = []; const posts = [];
+  f.api.uploadAttachment = async (item, sessionId) => {
+    assert.equal(f.controller.pendingRequestId, null);
+    uploads.push({ item, sessionId });
+    return { uploadId: item.uploadId, sessionId, attachment: { name: item.name, bytes: item.data.length, kind: 'file' } };
+  };
+  f.api.postMessage = async (id, text, ids, sessionId) => {
+    assert.equal(f.saved.at(-1).pendingRequestId, id);
+    posts.push({ id, text, ids, sessionId }); return { requestId: id, status: 'accepted', sessionId, reply: '', error: null, messages: [] };
+  };
+  const result = await f.controller.submitMessage('', [{ name: 'report.txt', data: Buffer.from('hi'), kind: 'file' }]);
+  assert.equal(result.status, 'accepted');assert.equal(uploads.length, 1);assert.equal(posts.length, 1);
+  assert.equal(posts[0].sessionId, 'session-a');assert.equal(posts[0].text, '');
+  assert.deepEqual(posts[0].ids, [uploads[0].item.uploadId]);
+  assert.equal(f.controller.messages[0].attachments[0].name, 'report.txt');
+  assert.equal(f.controller.getSnapshot().sendingAttachments, false);
+});
+
+test('failed or cancelled upload never creates a message UUID or sends a prompt', async () => {
+  for (const cancelled of [false, true]) {
+    const f = createFixture(); conversation(f); await f.controller.pollOnce();
+    f.api.uploadAttachment = async () => { if (cancelled) f.controller.cancelAttachmentUpload(); throw new ClientError('ATTACHMENT_INVALID'); };
+    await assert.rejects(f.controller.submitMessage('', [{ name: 'report.txt', data: Buffer.from('hi'), kind: 'file' }]), cancelled ? /UPLOAD_CANCELLED/ : /ATTACHMENT_INVALID/);
+    assert.equal(f.controller.pendingRequestId, null);assert.equal(f.calls.post.length, 0);assert.equal(f.controller.getSnapshot().sendingAttachments, false);
+  }
+});
+
+
+test('410 expired attachment is a definite rejection and discards unsubmitted uploads', async () => {
+  const f = createFixture(); conversation(f); await f.controller.pollOnce();
+  const discarded = [];
+  f.api.uploadAttachment = async (item, sessionId) => ({ uploadId: item.uploadId, sessionId, attachment: { name: item.name, bytes: 1, kind: 'file' } });
+  f.api.discardAttachment = async (id, sessionId) => discarded.push({ id, sessionId });
+  f.api.postMessage = async () => { throw new ClientError('HTTP_ERROR', 410); };
+  const result = await f.controller.submitMessage('', [{ name: 'a.txt', data: Buffer.from('a'), kind: 'file' }]);
+  assert.equal(result.status, 'rejected'); assert.equal(f.controller.pendingRequestId, null);
+  assert.equal(discarded.length, 1); assert.equal(discarded[0].sessionId, 'session-a');
+});
+
+test('partial uploads are discarded after failure but bound unknown submissions are retained', async () => {
+  for (const unknown of [false, true]) {
+    const f = createFixture(); conversation(f); await f.controller.pollOnce();
+    const attempted = []; const discarded = [];
+    f.api.uploadAttachment = async (item, sessionId) => {
+      attempted.push(item.uploadId);
+      if (!unknown && attempted.length === 2) throw new ClientError('NETWORK_ERROR');
+      return { uploadId: item.uploadId, sessionId, attachment: { name: item.name, kind: 'file', bytes: 1 } };
+    };
+    f.api.discardAttachment = async id => discarded.push(id);
+    f.api.postMessage = async () => { throw new ClientError('NETWORK_ERROR'); };
+    const operation = f.controller.submitMessage('', [1, 2].map(n => ({ name: n+'.txt', kind: 'file', data: Buffer.from('a') })));
+    if (!unknown) {
+      await assert.rejects(operation, /NETWORK_ERROR/);
+      assert.deepEqual(discarded.sort(), attempted.sort()); assert.equal(f.controller.pendingRequestId, null);
+    } else {
+      assert.equal((await operation).status, 'uncertain'); assert.deepEqual(discarded, []);
+      assert.ok(f.controller.pendingRequestId);
+    }
+  }
+});
+
+test('restored older reply messages precede the already present tail without resetting unrelated messages', () => {
+  const f = createFixture(); f.controller.sessionId = 'session-a';
+  f.controller.messages = [{ id: 'user', role: 'user', text: 'question', time: 1 },
+    { id: 'tail', role: 'assistant', text: 'tail', time: 30 }, { id: 'next-user', role: 'user', text: 'next', time: 40 }];
+  f.controller.mergeRecovery({ sessionId: 'session-a', requestId, reply: 'first\n\ntail', messages: [
+    { id: 'first', role: 'assistant', text: 'first', time: 10 }, { id: 'middle', role: 'assistant', text: 'middle', time: 20 },
+    { id: 'tail', role: 'assistant', text: 'tail', time: 30 }] });
+  assert.deepEqual(f.controller.messages.map(x => x.id), ['user', 'first', 'middle', 'tail', 'next-user']);
+});
+
+test('legacy request completion replaces its own local echo with authoritative history', async () => {
+  const f = createFixture(); await f.controller.pollOnce();
+  const submitted = await f.controller.submitMessage('hello');
+  f.api.getHistory = async () => ({ sessionId: 'session-a', messages: [
+    { id: 'canonical-user', role: 'user', text: 'hello' }, { id: 'answer', role: 'assistant', text: 'reply' }] });
+  f.api.getRequest = async () => ({ requestId: submitted.requestId, sessionId: 'session-a', status: 'completed', reply: 'reply', error: null });
+  await f.controller.pollOnce();
+  assert.deepEqual(f.controller.messages.map(x => x.id), ['canonical-user', 'answer']);
+});
+
+test('queued submission refuses its captured old Home after an earlier poll rotates', async () => {
+  const f = createFixture(); conversation(f); await f.controller.pollOnce();
+  let release; const gate = new Promise(resolve => { release = resolve; });
+  const old = f.controller.sessionId;
+  const rotate = f.controller.runExclusive(async () => { await gate; f.controller.sessionId = 'session-new'; });
+  let uploads = 0; f.api.uploadAttachment = async () => { uploads++; };
+  const pending = f.controller.runExclusive(() => f.controller.submitMessage('', [{name:'old.txt',kind:'file',data:Buffer.from('a')}], old));
+  release(); await rotate;
+  await assert.rejects(pending, /SESSION_CHANGED/); assert.equal(uploads, 0); assert.deepEqual(f.calls.post, []);
 });

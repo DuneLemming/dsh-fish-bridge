@@ -2,13 +2,14 @@
 <html lang="zh-CN" data-theme="light" data-font-size="medium">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fish Desktop · 对话</title>
   <link rel="stylesheet" href="shared.css">
   <link rel="stylesheet" href="chat.css">
   <script src="shared.js" defer></script>
   <script src="markdown.js" defer></script>
+  <script src="attachments.js" defer></script>
   <script src="chat.js" defer></script>
 </head>
 <body>
@@ -26,13 +27,14 @@
       <div id="notice" class="notice" role="status" hidden></div>
       <section id="empty-history" class="empty-history"><h2>想说点什么？</h2><p>这里与 Web 使用同一个会话。</p></section>
       <div id="messages"></div>
-      <details id="request-result" hidden><summary id="request-title">请求查询原文</summary><p class="recovery-note">同一请求的完整恢复回复，可能与会话消息重复。可选择文字复制。</p><pre id="request-reply"></pre></details>
     </main>
     <div class="jump-row"><button id="new-messages" type="button" hidden>回到最新消息 ↓</button></div>
     <form id="message-form">
       <label for="message" class="sr-only">发送到当前服务端会话</label>
-      <textarea id="message" maxlength="4000" rows="1" required placeholder="想说点什么…" aria-describedby="compose-hint" spellcheck="false"></textarea>
-      <div class="compose-footer"><span id="compose-hint">Enter 发送 · Shift+Enter 换行</span><span id="counter">0 / 4000</span><button id="send" class="icon-button" type="submit" title="发送消息（Enter）" aria-label="发送消息" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+      <div id="draft-attachments" aria-label="待发送附件" hidden></div>
+      <textarea id="message" maxlength="4000" rows="1" placeholder="想说点什么…" aria-describedby="compose-hint" spellcheck="false"></textarea>
+      <div id="attachment-upload" hidden><span id="attachment-progress" role="status"></span><button id="cancel-attachment-upload" class="attachment-action" type="button">取消上传</button></div>
+      <div class="compose-footer"><button id="choose-attachments" class="icon-button" type="button" title="添加图片或文件" aria-label="添加图片或文件" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7l9-9m-4 10 7-7"/></svg></button><span id="compose-hint">Enter 发送 · Shift+Enter 换行</span><span id="counter">0 / 4000</span><button id="send" class="icon-button" type="submit" title="发送消息（Enter）" aria-label="发送消息" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
     </form>
     <svg class="chat-tail" viewBox="0 0 24 20" aria-hidden="true"><path d="M1 1 16 16Q18 18 19 15L22 1"/></svg>
   </div>

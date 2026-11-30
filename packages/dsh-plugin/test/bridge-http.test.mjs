@@ -318,6 +318,18 @@ test('配置切换锁阻止新投递，定位中或已有未结算请求拒绝�
   fixture.bridge.beginConfiguration()();
 });
 
+test('adapter上传恢复只读既有Home，允许busy但不prompt/source/唤醒', async t => {
+  const fixture = createFixture(t);
+  fixture.agent.status = 'running';
+  assert.equal(await fixture.adapter.prepareUploadSession(fixture.sessionId), fixture.agent);
+  assert.deepEqual(fixture.calls.reads, [fixture.sessionId]);
+  assert.deepEqual(fixture.calls.resolves, [fixture.sessionId]);
+  assert.equal(fixture.calls.prompts.length, 0);
+  assert.equal(fixture.calls.sources.length, 0);
+  fixture.snapshot.session.cwd = fixture.root;
+  await assert.rejects(fixture.adapter.prepareUploadSession(fixture.sessionId), checkError(503, 'fish_session_mismatch'));
+});
+
 test('bridge busy 检查 agent 状态和两个队列，不尝试调用 prompt', async t => {
   const fixture = createFixture(t);
   assert.equal(fixture.adapter.isBusy(undefined), false);
@@ -510,7 +522,7 @@ test('HTTP 已鉴权读取只输出公开字段，不返回密钥、系统、推
     assert.equal(response.text.includes(fixture.root), false);
     assert.doesNotMatch(response.text, /秘密|textHash|rpcId|systemPrompt|fish:identity/);
   }
-  assert.deepEqual(Object.keys(responses[0].body).sort(), ['appearance', 'build', 'busy', 'cursor', 'sessionId', 'version']);
+  assert.deepEqual(Object.keys(responses[0].body).sort(), ['appearance', 'build', 'busy', 'capabilities', 'cursor', 'sessionId', 'version']);
   assert.equal(responses[0].body.version, 1);
   assert.deepEqual(Object.keys(responses[0].body.appearance).sort(), ['expiresAt', 'pose', 'revision', 'serverTime', 'updatedAt', 'version']);
   assert.equal(responses[0].body.appearance.pose, 'auto');

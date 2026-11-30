@@ -2,6 +2,8 @@ const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, session, safeS
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { randomUUID } = require('node:crypto');
+const { AttachmentDraft, readChosenFiles } = require('./src/attachments.cjs');
 const { ClientStore } = require('./src/store.cjs');
 const { FishApi } = require('./src/api.cjs');
 const { FishController } = require('./src/controller.cjs');
@@ -26,6 +28,14 @@ let drag = null;
 let chatMode = 'compact';
 let anchor = 'side';
 let petOccluded = false;
+let attachmentOperation = false;
+let submittingMessage = false;
+let uncertainAttachments = null;
+const attachmentDraft = new AttachmentDraft(data => {
+  const image = nativeImage.createFromBuffer(data);
+  if (image.isEmpty()) return undefined; // Some valid GIF/WebP sources have no native thumbnail; Host validates bytes.
+  return image.resize({ width: 112, height: 84, quality: 'good' }).toDataURL();
+});
 const pages = new Map();
 
 function getSnapshot() {
@@ -34,7 +44,18 @@ function getSnapshot() {
     busy: false, pendingRequestId: null, messages: [], lastRequest: null, notice: 'SETUP_REQUIRED',
     unreadCount: 0, unreadRevision: 0, historyReady: false, appearancePose: 'auto'
   };
-  return { ...state, theme: preferences.theme, fontSize: preferences.fontSize, chatMode, anchor, version: app.getVersion(),
+  attachmentDraft.bind(state.sessionId && config ? `${config.baseUrl}:${state.sessionId}` : null);
+  if (uncertainAttachments) {
+    if (uncertainAttachments.owner !== attachmentDraft.owner) uncertainAttachments = null;
+    else if (state.lastRequest?.requestId === uncertainAttachments.requestId &&
+      ['accepted', 'running', 'completed', 'failed'].includes(state.lastRequest.status)) {
+      for (const id of uncertainAttachments.ids) attachmentDraft.remove(id);
+      uncertainAttachments = null;
+    }
+  }
+  return { ...state, draftAttachments: attachmentDraft.snapshot(),
+    sendingAttachments: state.sendingAttachments || false,
+    theme: preferences.theme, fontSize: preferences.fontSize, chatMode, anchor, version: app.getVersion(),
     chatVisible: Boolean(chatWindow && !chatWindow.isDestroyed() && chatWindow.isVisible()),
     chatFocused: Boolean(chatWindow && !chatWindow.isDestroyed() && chatWindow.isFocused()) };
 }
@@ -145,8 +166,8 @@ function hideChat() {
 
 function syncWindowLayers() {
   const settingsVisible = settingsWindow.isVisible();
-  petWindow.setAlwaysOnTop(!settingsVisible);
-  compactWindow.setAlwaysOnTop(!settingsVisible);
+  petWindow.setAlwaysOnTop(true, 'screen-saver');
+  compactWindow.setAlwaysOnTop(!settingsVisible, 'floating');
   readerWindow.setAlwaysOnTop(false);
 }
 
@@ -250,9 +271,10 @@ function createWindows() {
   compactWindow.on('move', syncPetShape);
   petWindow.on('move', () => { if (positionChat()) publishState(); });
   petWindow.on('closed', () => app.quit());
-  petWindow.once('ready-to-show', () => { if (!petOccluded) petWindow.showInactive(); });
+  petWindow.once('ready-to-show', () => { syncWindowLayers(); if (!petOccluded) petWindow.showInactive(); });
   if (!config) settingsWindow.once('ready-to-show', showSettings);
   for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(event, restoreWindows);
+  syncWindowLayers();
   hardenContents(petWindow.webContents, 'pet');
   hardenContents(chatView.webContents, 'chat');
   hardenContents(settingsWindow.webContents, 'settings');
@@ -280,6 +302,7 @@ function createTray() {
 async function configureConnection(payload) {
   const { baseUrl, key } = validateConnection(payload);
   requireValue(!saving, 'CONFIG_BUSY');
+  requireValue(!submittingMessage && !attachmentOperation, 'BUSY');
   saving = true;
   try {
     if (controller) await controller.stopPolling();
@@ -290,6 +313,7 @@ async function configureConnection(payload) {
     const api = new FishApi(baseUrl, key, globalThis.fetch);
     if (controller && sameEndpoint) {
       controller.api = api;
+      controller.initialized = false; // New transport must negotiate before advancing the shared event cursor.
     } else {
       const previousRevision = controller === null ? 0 : controller.getSnapshot().unreadRevision;
       const progress = await store.loadProgress(baseUrl);
@@ -341,15 +365,112 @@ function movePet(action) {
   petWindow.setPosition(bounds.x, bounds.y);
 }
 
+function editableAttachmentOwner() {
+  requireValue(controller !== null && !saving, 'NOT_CONFIGURED');
+  const state = controller.getSnapshot();
+  requireValue(state.connected && state.sessionId, 'NOT_CONNECTED');
+  requireValue(state.attachmentsSupported, 'ATTACHMENTS_UNSUPPORTED');
+  requireValue(!submittingMessage && !state.sendingAttachments && !state.busy && state.pendingRequestId === null, 'BUSY');
+  const owner = `${config.baseUrl}:${state.sessionId}`;
+  attachmentDraft.bind(owner);
+  return owner;
+}
+
+async function chooseAttachments() {
+  requireValue(!attachmentOperation, 'BUSY');
+  const owner = editableAttachmentOwner();
+  attachmentOperation = true;
+  try {
+    const result = await dialog.showOpenDialog(chatWindow, { title: '添加图片或附件', properties: ['openFile', 'multiSelections'] });
+    if (result.canceled) return { cancelled: true };
+    const files = await readChosenFiles(result.filePaths);
+    requireValue(editableAttachmentOwner() === owner, 'SESSION_CHANGED');
+    attachmentDraft.add(files);
+    publishState();
+    return { cancelled: false };
+  } finally { attachmentOperation = false; }
+}
+
+function messageAttachment(input) {
+  requireValue(input && typeof input === 'object' && Object.keys(input).sort().join(',') === 'index,messageId' &&
+    typeof input.messageId === 'string' && Number.isSafeInteger(input.index) && input.index >= 0, 'ATTACHMENT_INVALID');
+  requireValue(controller !== null && !saving, 'NOT_CONFIGURED');
+  const message = controller.messages.find(item => item.id === input.messageId);
+  const attachment = message?.attachments?.[input.index];
+  requireValue(attachment !== undefined, 'ATTACHMENT_INVALID');
+  return { attachment, active: controller, sessionId: controller.sessionId };
+}
+
+async function previewAttachment(input) {
+  const { attachment, active, sessionId } = messageAttachment(input);
+  requireValue(attachment.kind === 'image', 'ATTACHMENT_INVALID');
+  const { data, mediaType } = await active.api.readAttachment(input.messageId, input.index, attachment);
+  requireValue(controller === active && active.sessionId === sessionId, 'SESSION_CHANGED');
+  return { dataUrl: `data:${mediaType};base64,${data.toString('base64')}` };
+}
+
+async function saveAttachment(input) {
+  requireValue(!attachmentOperation, 'BUSY');
+  const { attachment, active, sessionId } = messageAttachment(input);
+  attachmentOperation = true;
+  let temporary;
+  try {
+    const result = await dialog.showSaveDialog(chatWindow, { title: '保存附件', defaultPath: attachment.name });
+    if (result.canceled || !result.filePath) return { cancelled: true };
+    requireValue(controller === active && active.sessionId === sessionId, 'SESSION_CHANGED');
+    const { data } = await active.api.readAttachment(input.messageId, input.index, attachment);
+    requireValue(controller === active && active.sessionId === sessionId, 'SESSION_CHANGED');
+    // Only the trusted native dialog supplies the path; the renderer never does.
+    temporary = path.join(path.dirname(result.filePath), `.fish-save-${randomUUID()}.tmp`);
+    await fs.writeFile(temporary, data, { flag: 'wx', mode: 0o600 });
+    await fs.rename(temporary, result.filePath);
+    temporary = null;
+    return { cancelled: false };
+  } catch (error) {
+    if (error instanceof ClientError) throw error;
+    throw new ClientError('ATTACHMENT_SAVE_FAILED');
+  } finally {
+    if (temporary) await fs.unlink(temporary).catch(() => {});
+    attachmentOperation = false;
+  }
+}
+
 function registerIpc() {
   registerAction('fish:snapshot', undefined, getSnapshot);
   registerHandler('fish:configure', 'settings', configureConnection);
   registerHandler('fish:theme', 'settings', theme => changePreferences(theme, preferences.fontSize));
   registerHandler('fish:font-size', 'settings', fontSize => changePreferences(preferences.theme, fontSize));
-  registerHandler('fish:submit', 'chat', text => {
+  registerHandler('fish:submit', 'chat', async text => {
     requireValue(controller !== null && !saving, 'NOT_CONFIGURED');
-    return controller.runExclusive(() => controller.submitMessage(text));
+    requireValue(!submittingMessage && !attachmentOperation, 'BUSY');
+    const active = controller;
+    const expectedSessionId = active.sessionId;
+    const expectedApi = active.api;
+    const items = [...attachmentDraft.items];
+    submittingMessage = true;
+    publishState();
+    try {
+      const result = await active.runExclusive(() => {
+        requireValue(controller === active && active.api === expectedApi && active.sessionId === expectedSessionId, 'SESSION_CHANGED');
+        return active.submitMessage(text, items, expectedSessionId);
+      });
+      if (result && ['accepted', 'running', 'completed', 'failed'].includes(result.status)) attachmentDraft.clear();
+      else if (result?.status === 'uncertain') uncertainAttachments = { owner: attachmentDraft.owner, requestId: result.requestId, ids: items.map(item => item.id) };
+      return result;
+    } finally { submittingMessage = false; publishState(); }
   });
+  registerAction('fish:cancel-attachment-upload', 'chat', () => { controller?.cancelAttachmentUpload(); return {}; });
+  registerAction('fish:choose-attachments', 'chat', chooseAttachments);
+  registerHandler('fish:add-attachments', 'chat', inputs => {
+    requireValue(!attachmentOperation, 'BUSY'); editableAttachmentOwner();
+    attachmentDraft.add(inputs); publishState(); return {};
+  });
+  registerHandler('fish:remove-attachment', 'chat', id => {
+    requireValue(!attachmentOperation, 'BUSY'); editableAttachmentOwner();
+    attachmentDraft.remove(id); publishState(); return {};
+  });
+  registerHandler('fish:preview-attachment', 'chat', previewAttachment);
+  registerHandler('fish:save-attachment', 'chat', saveAttachment);
   registerHandler('fish:read', 'chat', revision => {
     requireValue(Number.isSafeInteger(revision) && revision >= 0, 'INVALID_INPUT');
     requireValue(chatWindow.isVisible() && chatWindow.isFocused(), 'CHAT_NOT_FOCUSED');
@@ -378,7 +499,7 @@ async function startApplication() {
   session.defaultSession.on('will-download', event => event.preventDefault());
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const root = pathToFileURL(`${__dirname}${path.sep}`).href;
-    callback({ cancel: !details.url.startsWith(root) });
+    callback({ cancel: !details.url.startsWith(root) && !/^data:image\/(png|jpeg|webp|gif);base64,/.test(details.url) });
   });
   await fs.access(path.join(__dirname, 'assets', 'icon.png'));
   store = new ClientStore(app.getPath('userData'), safeStorage, process.platform);

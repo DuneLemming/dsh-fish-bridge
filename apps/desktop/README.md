@@ -1,18 +1,20 @@
 # Fish Desktop · Windows 薄客户端
 
-[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.2/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.2)
+[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.3/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3)
 
 通过 dsh-fish-bridge 连接已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish)，以桌面宠物形象显示真实会话、工作状态与本地透明动画。没有模型 SDK、提示词、人设引擎、预设台词、自动对话、语音或本地监听端口。单击形象展开聊天，拖动只移动窗口，这些操作不产生模型请求。
 
-客户端 **0.1.7** 配合桥接 **0.3.2** 提供形象工具和“在琢磨事情”动画。安装与白名单说明见[形象工具指南](../../docs/appearance.md)。
+客户端 **0.1.8** 配合桥接 **0.3.3** 提供形象工具和“在琢磨事情”动画。安装与白名单说明见[形象工具指南](../../docs/appearance.md)。
+
+本次 **0.1.8**（需桥接 **0.3.3**）新增实时人类消息、时间分隔、图片与文件附件，以及持续人物置顶；恢复回复直接合并到聊天。详见[会话与附件指南](../../docs/conversation-attachments.md)。
 
 ## 下载与要求
 
-- 客户端 **0.1.7**，与桥接共同发布的 Tag 为 [v0.3.2](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.2)，配合插件 **0.3.2** 使用；本次同时提供桥接安装包与桌面包。
-- 下载 [Fish-Desktop-0.1.7-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/Fish-Desktop-0.1.7-win-x64.zip)，使用同一 Tag 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/SHA256SUMS) 校验。此 Release 同时包含桥接 TGZ、Windows ZIP 与统一校验和。
+- 客户端 **0.1.8**，与桥接共同发布的 Tag 为 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3)，配合插件 **0.3.3** 使用；本次同时提供桥接安装包与桌面包。
+- 下载 [Fish-Desktop-0.1.8-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)，使用同一 Tag 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS) 校验。此 Release 同时包含桥接 TGZ、Windows ZIP 与统一校验和。
 - 面向 **Windows 10/11 x64**，UI 当前为中文；不提供 macOS、Linux 或移动端。桌面无需安装 Node、DSH、鱼插件或模型 SDK。
-- 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.2/README.md#requirements)。
-- 包未签名；**本次由维护者明确跳过预览验收，完整 Windows 实机验收仍待完成**。预览、离线测试与 Linux 跨平台构建不代表完整安全、DPAPI、原生透明度、多屏 DPI 或 SmartScreen 已验证。核对可信来源，不建议绕过企业应用控制策略。
+- 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.3/README.md#requirements)。
+- 包未签名；**自动测试与集成验证通过，完整 Windows 实机验收仍待完成**。预览、离线测试与 Linux 跨平台构建不代表完整安全、DPAPI、原生透明度、多屏 DPI 或 SmartScreen 已验证。核对可信来源，不建议绕过企业应用控制策略。
 - Key 代表主人私聊权限，能读近期对话、发送消息并间接使用鱼已授权的工具。全部客户端共用一把固定 Key，没有设备级撤销；不要分享或使用模型 Key 代替。
 
 <p>
@@ -41,8 +43,10 @@
 - **形象切换**：由当前鱼 Home 的 `fish_get_appearance` / `fish_set_appearance` 读取目录或选择东张西望、写代码、在琢磨事情、自动。主动选择默认 5 分钟、最长 30 分钟；到期／Home 轮换／桥接重启恢复自动。离线最高优先，形象不改变真实忙碌或发送限制；工具回执仅确认服务端保存，不代表桌面已播放。旧桥接自动使用原三态。
 
 - **聊天与移动**：单击形象展开／收起，拖动只移动位置。设置齿轮位于对话框标题栏，右键形象或托盘也能打开对话、设置或退出。关闭窗口只隐藏，保留草稿与待确认请求；退出客户端不终止服务端的鱼。
-- **发送**：连接正常且无进行中请求时，Enter 或发送图标提交，Shift+Enter 换行；中文输入法选词时 Enter 不发送。单条最多 4000 个 UTF-16 码元，后端独立验证。正文可选择复制，支持常用 Markdown 子集：标题、强调、删除线、列表、只读任务项、引用、代码块和表格。不执行 HTML，不加载远程图片；链接与图片显示说明及可复制地址，不触发导航。复杂或超出解析预算的内容按原文显示，不截断；请求查询恢复区保留纯文本原文。
-- **紧凑与阅读模式**：紧凑聊天为 384×500，向上增加阅读空间；常规锚点位置较此前水平向人物靠近 16px、垂直靠近 8px，空间不足时换侧或限制在工作区。默认置顶；打开设置暂时取消桌宠与聊天置顶，关闭后恢复（阅读模式不置顶）。失焦不会收起，单击形象、收起按钮或聊天内 Esc 才隐藏。展开后为可移动、可调整大小的阅读窗口，显示任务栏入口；两种模式复用同一页面，不重载、不重发、不丢草稿与阅读位置。
+- **发送**：连接正常且无进行中请求时，Enter 或发送图标提交，Shift+Enter 换行；中文输入法选词时 Enter 不发送。单条最多 4000 个 UTF-16 码元，后端独立验证。正文可选择复制，支持常用 Markdown 子集：标题、强调、删除线、列表、只读任务项、引用、代码块和表格。不执行 HTML，不加载远程图片；链接与图片显示说明及可复制地址，不触发导航。复杂或超出解析预算的内容按原文显示，不截断；断线恢复回复合并到正常聊天，不再重复展示“请求查询原文”。
+- **紧凑与阅读模式**：紧凑聊天为 384×500，向上增加阅读空间；常规锚点位置较此前水平向人物靠近 16px、垂直靠近 8px，空间不足时换侧或限制在工作区。人物始终置顶，打开设置时也不降低人物层级；紧凑聊天在设置打开时暂时取消置顶，阅读模式不置顶。失焦不会收起，单击形象、收起按钮或聊天内 Esc 才隐藏。展开后为可移动、可调整大小的阅读窗口，显示任务栏入口；两种模式复用同一页面，不重载、不重发、不丢草稿与阅读位置。
+- **图片／附件**：选择、粘贴或拖放添加，每条最多 5 个、合计 25 MiB；图片另受 DSH 原生限额约束。支持纯附件发送、取消上传、点击历史图片预览与主动保存；失败保留草稿，未知结果锁定原 UUID，不重发。
+- **时间分隔**：第一条已知时间、跨日期或相隔至少 5 分钟时显示轻量时间标记，未知时间不编造。
 - **未读**：新的真实 assistant 消息在人物左上显示不含正文的主题色气泡，不抢焦点。首次历史与旧事件重放不计未读；聊天可见、聚焦且读到末尾才清除当前版本的未读。阅读旧消息或在其他应用工作时保留，未读状态仅在本次运行内存中保存。
 - **外观**：首次初始化为明亮主题／中号字；设置可切换明亮／深色，不跟随系统。小／中／大正文分别为 12／14／16px，行高为 1.45／1.5／1.55，作用于正文、用户气泡、恢复回复和输入框，不缩放标题按钮。偏好立即原子保存，重启保留。
 - **状态与动画**：连接正常时，对话框状态文字左侧的小点为绿色；未配置或断线恢复灰色，并保留状态文字。服务端空闲播放“东张西望”，忙碌播放“写代码”，未配置或断线播放“原地小憩沉眠”。动画不是鱼发言，断线显示状态未知，不能视为空闲。长回复不在 UI 裁切；单个 HTTP 响应超过 32 MiB 会明确报错，不假装完整展示。
@@ -61,9 +65,9 @@
 1. 首次读取 `GET status` 与 `GET history`，从 `status.cursor` 后获取事件；已有本地游标则继续，不在重连时跳到最新游标遗漏事件。
 2. 正常每轮完成后间隔 2 秒读取一页 `GET events?after=<cursor>&limit=100`，再查询待确认请求与状态，串行执行。失败按 4、8、16、30 秒退避，单次 HTTP 超时 12 秒。
 3. 事件按服务器数值 ID 应用，忽略已消费 ID；`messageId` 与历史消息去重。缺少可选 `messageId` 时使用事件 ID，无法与缺少对应标识的历史消息合并。
-4. 每次新提交由主进程生成 UUID，**先落盘 UUID，再且仅发送一次 POST**。重启后仍查询同一 UUID，不补发。请求详情可能显示与上方事件重复的完整 `reply`，这是同一真实回复。
+4. 每次新提交由主进程生成 UUID，**先落盘 UUID，再且仅发送一次 POST**。重启后仍查询同一 UUID，不补发。新版请求详情包含规范消息 ID；缺失回复合并到聊天并去重，底层未知请求查询仍然保留。
 
-**端到端示例**：在当前鱼会话输入“请检查当前任务是否已完成”。主进程持久化 UUID，发送一次 `POST messages`；有效 Key、合法文本、正确鱼身份与空闲会话通过后返回 `accepted`。服务端 `busy=true` 时显示工作动画，事件携带真实回复，查询到 `completed` 后解除待确认锁。若 POST 后断线，只查询原 UUID。全空格、超过 4000 个 UTF-16 码元的文本会被本地主进程拒绝；`http://...` 或带 `?key=...` 的地址也被拒绝。这些体验检查不替代服务端完整校验。API 字段与输入输出例子见[协议说明](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.2/README.md#api-输入与输出)。
+**端到端示例**：在当前鱼会话输入“请检查当前任务是否已完成”。主进程持久化 UUID，发送一次 `POST messages`；有效 Key、合法文本、正确鱼身份与空闲会话通过后返回 `accepted`。服务端 `busy=true` 时显示工作动画，事件携带真实回复，查询到 `completed` 后解除待确认锁。若 POST 后断线，只查询原 UUID。全空格、超过 4000 个 UTF-16 码元的文本会被本地主进程拒绝；`http://...` 或带 `?key=...` 的地址也被拒绝。这些体验检查不替代服务端完整校验。API 字段与输入输出例子见[协议说明](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.3/README.md#api-输入与输出)。
 
 ## 本地数据、轮换与备份
 
@@ -92,11 +96,11 @@ npm ci
 npm test
 npm start
 npm run dist:win
-Compress-Archive -Path 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\win-unpacked\*' -DestinationPath 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.7-win-x64.zip'
-Get-FileHash -Algorithm SHA256 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.7-win-x64.zip'
+Compress-Archive -Path 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\win-unpacked\*' -DestinationPath 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.8-win-x64.zip'
+Get-FileHash -Algorithm SHA256 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.8-win-x64.zip'
 ```
 
-`dist:win` 生成 `dist/win-unpacked/`，必须整体分发。也可用 `npm run pack:win` 直接生成 ZIP；上传文件名统一为 `Fish-Desktop-0.1.7-win-x64.zip`。**发布 0.1.7 必须核对版本并重新构建**，核对包内版本信息，再从最终 ZIP 生成 `SHA256SUMS`，不能改名复用旧包或旧哈希。
+`dist:win` 生成 `dist/win-unpacked/`，必须整体分发。也可用 `npm run pack:win` 直接生成 ZIP；上传文件名统一为 `Fish-Desktop-0.1.8-win-x64.zip`。**发布 0.1.8 必须核对版本并重新构建**，核对包内版本信息，再从最终 ZIP 生成 `SHA256SUMS`，不能改名复用旧包或旧哈希。
 
 Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平台资源编辑器嵌入 `assets/icon.png` 并更新版本；`signExecutable:false` 只禁用签名，不禁用图标编辑。512px 透明角色衍生图标用于 EXE、窗口和托盘，不改变动画原始字节。构建成功不代表 Windows 运行验收。
 
@@ -110,9 +114,9 @@ Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平�
 
 阅读切换在 IPC 前保存文本字符锚点与跟底意图，等目标模式和 viewport 一致后恢复，并抑制切换期间的未读确认。未主动滚动时仍恢复原阅读行；主动滚动或点击“回到最新”后采用新位置。
 
-全部请求由主进程发送 Bearer，路径固定为 `status`、`messages`、`messages/<UUID>`、`events`、`history`。POST 期望 HTTP 202，其他成功为 HTTP 200，响应必须为 JSON。兼容 `submitting | accepted | running | completed | failed | uncertain` 和状态事件的 `idle`。远端错误正文不透传，仅显示固定本地错误代码。
+全部网络请求由主进程发送 Bearer。旧文本路径保留，新版通过 `status.capabilities` 协商 `conversation/*` 会话与 `attachments/*` 二进制接口；附件上传成功为 201、消息提交为 202，图片／文件下载返回原始字节，其余接口返回 JSON。兼容 `submitting | accepted | running | completed | failed | uncertain` 和状态事件的 `idle`。远端错误正文不透传，仅显示固定本地错误代码。
 
-各窗口启用 `nodeIntegration:false`、`contextIsolation:true`、`sandbox:true`，禁用 webview 和开发工具。只加载本地打包页面，CSP 禁止 renderer 网络、内联脚本与远程资源，阻断导航、新窗口、下载和权限请求。IPC 每次校验主 frame、窗口身份、URL 与输入。renderer 无通用 HTTP、文件、进程或已保存 Key 读取能力；唯一的连接配置 IPC 接收密码输入，提交／关闭后清空，禁用自动填充。
+各窗口启用 `nodeIntegration:false`、`contextIsolation:true`、`sandbox:true`，禁用 webview 和开发工具。只加载本地打包页面，CSP 禁止 renderer 网络、内联脚本与远程资源，只允许主进程返回的图片 data URL；阻断导航、新窗口、自动下载和权限请求。附件保存仅由用户手势与主进程原生保存对话框触发。IPC 每次校验主 frame、窗口身份、URL 与输入。renderer 无通用 HTTP、文件、进程或已保存 Key 读取能力；唯一的连接配置 IPC 接收密码输入，提交／关闭后清空，禁用自动填充。
 
 ## 素材来源、署名与许可
 

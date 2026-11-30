@@ -1,8 +1,9 @@
-import { ACTIVE, extractText } from './validation.mjs';
+import { ACTIVE } from './validation.mjs';
+import { publicMessage } from './conversation.mjs';
 
-export function createTracker(store) {
+export function createTracker(store, initialAdapter) {
   const turns = new Map();
-  const replies = new Map();
+  let adapter = initialAdapter;
 
   function observeClaim(sessionId, message, turn) {
     const record = store.getRpc(message.source?.rpcId ?? '');
@@ -19,40 +20,40 @@ export function createTracker(store) {
       return;
     }
     if (event.type === 'user/message' && event.surfaceOp === 'append') {
-      const record = store.getRpc(event.data.source?.rpcId ?? '');
-      if (!record || record.sessionId !== sessionId || !turns.has(sessionId)) return;
-      const turn = turns.get(sessionId);
-      store.updateRequest(record.requestId, { status: 'running', turn, error: null });
+      if (turns.has(sessionId)) observeClaim(sessionId, event.data, turns.get(sessionId));
+      // Native DSH humans have no bridge request; classification must precede mirroring.
+      if (mirror && adapter?.isHumanMessage(event.data)) publishMessage(sessionId, event);
       return;
     }
     if (event.type === 'assistant/message' && event.surfaceOp === 'append') {
-      const { turn, message } = event.data;
-      const text = extractText(message);
+      const { turn } = event.data;
+      const message = publicMessage(sessionId, event, store);
       const records = store.getTurn(sessionId, turn);
-      for (const record of records) {
-        if (!replies.has(record.requestId)) replies.set(record.requestId, new Map());
-        const messages = replies.get(record.requestId);
-        messages.set(message.id, text);
-        store.updateRequest(record.requestId, { reply: [...messages.values()].filter(Boolean).join('\n\n') });
+      if (message) for (const record of records) {
+        const messages = new Map(JSON.parse(record.replyMessages).map(item => [item.id, item]));
+        messages.set(message.id, { ...message, requestId: record.requestId });
+        store.updateRequest(record.requestId, { replyMessages: [...messages.values()],
+          reply: [...messages.values()].map(item => item.text).filter(Boolean).join('\n\n') });
       }
-      if (mirror && text) {
-        const payload = { kind: 'assistant', sessionId, messageId: message.id, text };
-        if (records.length === 1) payload.requestId = records[0].requestId;
-        store.appendEvent(`${sessionId}:${event.seq}`, payload);
-      }
+      if (mirror && message) publishMessage(sessionId, event);
       return;
     }
     if (event.type === 'turn/end') {
-      const records = store.getTurn(sessionId, event.data.turn);
-      for (const record of records) {
+      for (const record of store.getTurn(sessionId, event.data.turn)) {
         const kind = event.data.reason.kind;
         const status = kind === 'completed' ? 'completed' : 'failed';
         store.updateRequest(record.requestId, { status, error: status === 'failed' ? `turn_${kind}` : null });
-        replies.delete(record.requestId);
       }
       if (turns.get(sessionId) === event.data.turn) turns.delete(sessionId);
       if (mirror) publishStatus(sessionId, event, 'idle');
     }
+  }
+
+  function publishMessage(sessionId, event) {
+    const message = publicMessage(sessionId, event, store);
+    if (!message) return;
+    const { id: messageId, role: kind, ...fields } = message;
+    store.appendEvent(`${sessionId}:${event.seq}`, { kind, sessionId, messageId, ...fields });
   }
 
   function publishStatus(sessionId, event, status) {
@@ -62,11 +63,9 @@ export function createTracker(store) {
   function reconcileSession(sessionId, events) {
     for (const event of events) observeEvent(sessionId, event, false);
     for (const record of store.listUnsettled().filter(item => item.sessionId === sessionId)) {
-      if (ACTIVE.has(record.status)) {
-        store.updateRequest(record.requestId, { status: 'uncertain', error: 'settlement_not_observed' });
-      }
+      if (ACTIVE.has(record.status)) store.updateRequest(record.requestId, { status: 'uncertain', error: 'settlement_not_observed' });
     }
   }
 
-  return { observeClaim, observeEvent, reconcileSession };
+  return { observeClaim, observeEvent, reconcileSession, setAdapter(value) { adapter = value; } };
 }

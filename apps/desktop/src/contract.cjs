@@ -47,8 +47,8 @@ function validateFontSize(value) {
   return value;
 }
 
-function validateText(value) {
-  requireValue(typeof value === 'string' && value.trim().length > 0 && value.length <= 4000 &&
+function validateText(value, allowEmpty = false) {
+  requireValue(typeof value === 'string' && (allowEmpty || value.trim().length > 0) && value.length <= 4000 &&
     !value.includes('\u0000'), 'INVALID_TEXT');
   return value;
 }
@@ -86,32 +86,81 @@ function validateAppearance(data) {
     expiresAt: data.expiresAt, serverTime: data.serverTime };
 }
 
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const ATTACHMENT_LIMIT = 25 * 1024 * 1024;
+
+function validateAttachment(data) {
+  requireValue(data && ['image', 'file'].includes(data.kind) && typeof data.name === 'string' &&
+    data.name.length > 0 && data.name.length <= 512 && !/[\\/\u0000-\u001f]/.test(data.name) &&
+    Number.isSafeInteger(data.bytes) && data.bytes >= 0);
+  const value = { kind: data.kind, name: data.name, bytes: data.bytes };
+  if (data.kind === 'image') {
+    requireValue(IMAGE_TYPES.includes(data.mediaType) && Number.isSafeInteger(data.width) && data.width > 0 &&
+      Number.isSafeInteger(data.height) && data.height > 0);
+    Object.assign(value, { mediaType: data.mediaType, width: data.width, height: data.height });
+  }
+  return value;
+}
+
+function validateCapabilities(data) {
+  if (data === undefined) return null;
+  requireValue(data && data.conversation === 2);
+  const a = data.attachments;
+  if (a === null) return { conversation: 2, attachments: null };
+  const limits = {};
+  for (const key of ['maxCount', 'maxFileBytes', 'maxTotalBytes', 'maxImageBytes', 'maxImages', 'maxImageTotalBytes']) {
+    requireValue(Number.isSafeInteger(a?.[key]) && a[key] > 0);
+    limits[key] = a[key];
+  }
+  requireValue(Array.isArray(a.imageMediaTypes) && a.imageMediaTypes.every(type => IMAGE_TYPES.includes(type)));
+  return { conversation: 2, attachments: { ...limits, imageMediaTypes: [...a.imageMediaTypes] } };
+}
+
+function messageMetadata(data) {
+  const value = {};
+  if (data.time !== undefined) {
+    requireValue(data.time === null || (Number.isSafeInteger(data.time) && data.time >= 0 && data.time <= 8640000000000000));
+    value.time = data.time;
+  }
+  if (data.requestId !== undefined) value.requestId = validateUuid(data.requestId);
+  if (data.attachments !== undefined) {
+    requireValue(Array.isArray(data.attachments) && data.attachments.length <= 100);
+    value.attachments = data.attachments.map(validateAttachment);
+  }
+  return value;
+}
+
+function validateMessage(data) {
+  requireValue(data && ['user', 'assistant'].includes(data.role) && typeof data.text === 'string');
+  return { id: validateId(data.id), role: data.role, text: data.text, ...messageMetadata(data) };
+}
+
 function validateStatus(data) {
   requireValue(data && data.version === 1 && typeof data.busy === 'boolean');
   return { version: 1, sessionId: validateId(data.sessionId), busy: data.busy, cursor: validateCursor(data.cursor),
-    appearance: validateAppearance(data.appearance) };
+    appearance: validateAppearance(data.appearance), capabilities: validateCapabilities(data.capabilities) };
 }
 
 function validateHistory(data) {
   requireValue(data && Array.isArray(data.messages));
   const ids = new Set();
   const messages = data.messages.map(message => {
-    requireValue(message && ['user', 'assistant'].includes(message.role) && typeof message.text === 'string');
-    const id = validateId(message.id);
+    const validated = validateMessage(message);
+    const id = validated.id;
     requireValue(!ids.has(id));
     ids.add(id);
-    return { id, role: message.role, text: message.text };
+    return validated;
   });
   return { sessionId: validateId(data.sessionId), messages };
 }
 
-function validateEvents(data, after) {
+function validateEvents(data, after, conversation = false) {
   requireValue(data && Array.isArray(data.events) && data.events.length <= 100);
   const cursor = validateCursor(data.cursor);
   requireValue(cursor >= after);
   let previous = -1;
   const events = data.events.map(event => {
-    requireValue(event && ['assistant', 'status', 'session'].includes(event.kind));
+    requireValue(event && (conversation ? ['assistant', 'user', 'status', 'session'] : ['assistant', 'status', 'session']).includes(event.kind));
     const id = validateCursor(event.id);
     requireValue(id > previous && id <= cursor);
     previous = id;
@@ -122,16 +171,17 @@ function validateEvents(data, after) {
       requireValue(REQUEST_STATES.has(event.status) || event.status === 'idle');
       result.status = event.status;
     }
-    if (event.kind === 'assistant') {
+    if (event.kind === 'assistant' || event.kind === 'user') {
       requireValue(typeof event.text === 'string');
       result.text = event.text;
+      Object.assign(result, messageMetadata(event));
     }
     return result;
   });
   return { events, cursor };
 }
 
-function validateRequest(data, requestId, accepted) {
+function validateRequest(data, requestId, accepted, conversation = false) {
   requireValue(data && data.requestId === requestId && REQUEST_STATES.has(data.status));
   const result = { requestId, status: data.status, sessionId: validateId(data.sessionId), reply: null, error: null };
   if (!accepted) {
@@ -140,8 +190,13 @@ function validateRequest(data, requestId, accepted) {
     result.reply = data.reply;
     if (data.error !== null && data.error !== undefined) result.error = 'REQUEST_FAILED';
   }
+  if (conversation && data.messages !== undefined) {
+    requireValue(Array.isArray(data.messages));
+    result.messages = data.messages.map(validateMessage);
+    requireValue(result.messages.every(message => message.role === 'assistant'));
+  }
   return result;
 }
 
 module.exports = { ClientError, requireValue, validateBaseUrl, validateKey, validateConnection, validateTheme, validateFontSize, validateText, validateUuid,
-  validateAppearance, validateStatus, validateHistory, validateEvents, validateRequest, validateCursor, validateId, ACTIVE_STATES };
+  IMAGE_TYPES, ATTACHMENT_LIMIT, validateAttachment, validateCapabilities, validateMessage, validateAppearance, validateStatus, validateHistory, validateEvents, validateRequest, validateCursor, validateId, ACTIVE_STATES };

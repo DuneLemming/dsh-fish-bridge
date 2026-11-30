@@ -11,7 +11,7 @@ import { registerAppearanceTools } from './appearance-tools.mjs';
 
 export { loadConfig } from './config.mjs';
 export const name = 'dsh-fish-bridge';
-export const inject = ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages', 'tools'];
+export const inject = ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages', 'tools', 'fileUploads', 'attachments'];
 export const Config = {
   '~standard': {
     version: 1,
@@ -28,7 +28,7 @@ export async function apply(ctx, input) {
   const state = initializeState(ctx);
   if (config === null) {
     registerSettings(ctx, { input, state, ready: false, canConfigure: () => true, beginConfiguration: () => () => {} });
-    ctx.logger.info('fish-bridge 0.3.2: 等待在 DSH 设置中完成桌面连接配置，未启动聊天端口');
+    ctx.logger.info('fish-bridge 0.3.3: 等待在 DSH 设置中完成桌面连接配置，未启动聊天端口');
     return;
   }
   const adapter = await loadFishAdapter(ctx, config.adapter);
@@ -37,7 +37,7 @@ export async function apply(ctx, input) {
 
 export async function startBridge(ctx, input, config, state, adapter) {
   const store = openStore(join(state.stateDir, 'bridge.sqlite'));
-  const tracker = createTracker(store);
+  const tracker = createTracker(store, adapter);
   const bridge = createBridge(ctx, { timeZone: config.timeZone }, adapter, store, tracker);
   const server = createHttpServer(bridge, store, state.key, ctx.logger);
   let disposed = false;
@@ -78,5 +78,5 @@ export async function startBridge(ctx, input, config, state, adapter) {
   server.on('error', bridge.recordFailure);
   registerSettings(ctx, { input, state, ready: true,
     canConfigure: () => !disposed && store.listUnsettled().length === 0, beginConfiguration: bridge.beginConfiguration });
-  ctx.logger.info(`fish-bridge 0.3.2: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
+  ctx.logger.info(`fish-bridge 0.3.3: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
 }

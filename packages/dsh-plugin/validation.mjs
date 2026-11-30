@@ -40,8 +40,27 @@ export function validateMessage(body) {
   return body;
 }
 
+export function validateConversationMessage(body) {
+  if (!body || Array.isArray(body) || typeof body !== 'object' ||
+      Object.keys(body).sort().join(',') !== 'attachments,requestId,sessionId,text' ||
+      typeof body.requestId !== 'string' || !UUID.test(body.requestId) ||
+      typeof body.sessionId !== 'string' || !/^session-[0-9a-f-]{36}$/.test(body.sessionId) ||
+      typeof body.text !== 'string' || body.text.length > 4000 || !body.text.isWellFormed() ||
+      /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/u.test(body.text) ||
+      !Array.isArray(body.attachments) || body.attachments.length > 5 ||
+      body.attachments.some(id => typeof id !== 'string' || !UUID.test(id)) ||
+      new Set(body.attachments).size !== body.attachments.length ||
+      (!body.text.trim() && !body.attachments.length)) failRequest(400, 'invalid_message');
+  return body;
+}
+
+export function hashConversation(body) {
+  return hashText(JSON.stringify([body.sessionId, body.text, body.attachments]));
+}
+
 export function extractText(message) {
-  return message.content.filter(block => block.type === 'text').map(block => block.text).join('');
+  return (Array.isArray(message?.content) ? message.content : [])
+    .filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('');
 }
 
 export async function readBody(request) {

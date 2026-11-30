@@ -63,6 +63,27 @@ function createElement(tagName = 'div') {
       }
       this.appends += children.length;
     },
+    insertBefore(child, before) {
+      if (child.parentElement) child.parentElement.removeChild(child);
+      const index = this.childNodes.indexOf(before);
+      assert.ok(index >= 0);
+      this.childNodes.splice(index, 0, child);
+      child.parentElement = this;
+      child.isConnected = true;
+    },
+    removeChild(child) {
+      const index = this.childNodes.indexOf(child);
+      assert.ok(index >= 0);
+      this.childNodes.splice(index, 1);
+      child.parentElement = null;
+      child.isConnected = false;
+      return child;
+    },
+    replaceChild(child, previous) {
+      this.insertBefore(child, previous);
+      this.removeChild(previous);
+      return previous;
+    },
     setAttribute(name, value) { this.attributes.set(name, value); },
     getAttribute(name) { return this.attributes.get(name); },
     classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); } },
@@ -122,7 +143,8 @@ async function createRenderer(name = 'chat', overrides = {}) {
     getSnapshot() { return new Promise(() => {}); }
   };
   for (const method of ['submitMessage', 'configureConnection', 'showChat', 'toggleChat', 'hideChat', 'toggleReading',
-    'showSettings', 'hideSettings', 'setTheme', 'setFontSize', 'markRead', 'showMenu', 'quitApplication', 'movePet']) {
+    'showSettings', 'hideSettings', 'setTheme', 'setFontSize', 'markRead', 'showMenu', 'quitApplication', 'movePet',
+    'chooseAttachments', 'addAttachments', 'removeAttachment', 'previewAttachment', 'saveAttachment', 'cancelAttachmentUpload']) {
     fish[method] = (...args) => { calls.push({ method, args }); return Promise.resolve({ ok: true, data: {} }); };
   }
   Object.assign(fish, overrides);
@@ -135,7 +157,9 @@ async function createRenderer(name = 'chat', overrides = {}) {
     setTimeout(callback) { timerId += 1; timers.set(timerId, callback); return timerId; },
     clearTimeout(id) { timers.delete(id); }
   });
-  for (const script of name === 'chat' ? ['shared', 'markdown', name] : ['shared', name]) vm.runInContext(await fs.readFile(path.join(root, `${script}.js`), 'utf8'), context);
+  for (const [, script] of html.matchAll(/<script src="([^"]+)" defer><\/script>/g)) {
+    vm.runInContext(await fs.readFile(path.join(root, script), 'utf8'), context);
+  }
   return {
     elements, fish, document, window, calls, frames, timers, renderState: state => receiveState(state),
     async flushFrames() { for (const callback of frames.splice(0)) await callback(); }
@@ -279,7 +303,7 @@ for (const outcome of ['rejected', 'throw']) {
   });
 }
 
-test('font and reading changes preserve draft, selection, message nodes, recovery expansion and scroll', async () => {
+test('font and reading changes preserve draft, selection, message nodes and scroll', async () => {
   const renderer = await createRenderer();
   const messages = [{ id: 'm', role: 'assistant', text: '完整检查结果\n'.repeat(200) }];
   const properties = { lastRequest: { requestId: 'request-id', status: 'completed', reply: '完整恢复结果\n'.repeat(200) } };
@@ -290,8 +314,6 @@ test('font and reading changes preserve draft, selection, message nodes, recover
   input.focus();
   const history = renderer.elements.get('history');
   const article = renderer.elements.get('messages').children[0];
-  const result = renderer.elements.get('request-result');
-  result.open = true;
   history.scrollHeight = 1400;
   history.scrollTop = 241;
   for (const chatMode of ['reading', 'compact']) {
@@ -303,8 +325,7 @@ test('font and reading changes preserve draft, selection, message nodes, recover
       assert.equal(input.focused, true);
       assert.equal(history.scrollTop, 241);
       assert.equal(renderer.elements.get('messages').children[0], article);
-      assert.equal(result.open, true);
-      assert.equal(renderer.elements.get('request-reply').textContent, properties.lastRequest.reply);
+      assert.equal(renderer.elements.has('request-reply'), false);
     }
   }
 });
@@ -682,20 +703,22 @@ test('edited message updates only its text node without replacing message elemen
   assert.equal(list.replacements, 0);
 });
 
-test('request recovery retains full reply in collapsed details without request ID in chat', async () => {
+test('recovered replies render once as messages and request diagnostics remain in settings', async () => {
   const renderer = await createRenderer();
   const reply = '真实恢复回复\n'.repeat(12000);
   const requestId = '2fa23a8d-7ce0-4c29-9d32-385b98c5989e';
-  const state = createState([], { lastRequest: { requestId, status: 'completed', reply } });
+  const message = { id: 'recovered', role: 'assistant', text: reply, requestId };
+  const state = createState([message, message], { lastRequest: { requestId, status: 'completed', reply } });
   renderer.renderState(state);
-  assert.equal(renderer.elements.get('request-reply').textContent, reply);
-  assert.equal(renderer.elements.get('request-result').hidden, false);
-  assert.equal(renderer.elements.get('request-result').open, false);
-  assert.ok(!renderer.elements.get('request-title').textContent.includes(requestId));
-  renderer.elements.get('request-result').open = true;
+  for (const id of ['request-result', 'request-title', 'request-reply']) assert.equal(renderer.elements.has(id), false);
+  const list = renderer.elements.get('messages');
+  assert.equal(list.children.length, 1);
+  assert.equal(list.children[0].children[1].textContent.replaceAll('\n', ''), reply.replaceAll('\n', ''));
+  assert.ok(!list.textContent.includes(requestId));
+  const content = list.children[0].children[1];
+  const replacements = content.replacements;
   renderer.renderState(structuredClone(state));
-  assert.equal(renderer.elements.get('request-result').open, true);
-  assert.equal(renderer.elements.get('request-reply').textWrites, 1);
+  assert.equal(content.replacements, replacements);
   const settings = await createRenderer('settings');
   settings.renderState(state);
   assert.equal(settings.elements.get('request-id').textContent, requestId);
@@ -737,6 +760,95 @@ for (const outcome of ['accepted', 'running', 'completed', 'failed', 'rejected',
     assert.ok(!renderer.elements.get('notice').textContent.includes('remote-private-detail'));
   });
 }
+
+for (const status of ['accepted', 'running', 'completed', 'failed']) {
+  test(`uncertain draft is cleared only when the same request is confirmed ${status}`, async () => {
+    const renderer = await createRenderer('chat', { submitMessage: async () => ({ ok: true, data: { requestId: 'same-request', status: 'uncertain' } }) });
+    renderer.renderState(createState());
+    const input = await writeDraft(renderer, '等待核实的原文');
+    await renderer.elements.get('message-form').dispatch('submit');
+    assert.equal(input.value, '等待核实的原文');
+    renderer.renderState(createState([], { pendingRequestId: 'same-request', lastRequest: { requestId: 'same-request', status: 'uncertain' } }));
+    assert.equal(input.value, '等待核实的原文');
+    renderer.renderState(createState([], { pendingRequestId: null, lastRequest: { requestId: 'same-request', status } }));
+    assert.equal(input.value, '');
+    assert.equal(renderer.elements.get('counter').textContent, '0 / 4000');
+    assert.equal(renderer.elements.get('send').disabled, true);
+    assert.equal(renderer.elements.get('notice').hidden, true);
+    await writeDraft(renderer, '等待核实的原文');
+    renderer.renderState(createState([], { lastRequest: { requestId: 'same-request', status } }));
+    assert.equal(input.value, '等待核实的原文', 'the consumed marker must not clear a later draft');
+  });
+}
+
+test('uncertain and not-found results or another request cannot clear the pending draft', async () => {
+  const renderer = await createRenderer('chat', { submitMessage: async () => ({ ok: true, data: { requestId: 'pending', status: 'uncertain' } }) });
+  renderer.renderState(createState());
+  const input = await writeDraft(renderer, '仍需保留');
+  await renderer.elements.get('message-form').dispatch('submit');
+  for (const properties of [
+    { pendingRequestId: 'pending', lastRequest: { requestId: 'pending', status: 'uncertain' }, notice: 'OUTCOME_UNKNOWN' },
+    { pendingRequestId: 'pending', lastRequest: { requestId: 'pending', status: 'uncertain' }, notice: 'REQUEST_NOT_FOUND' },
+    { pendingRequestId: null, lastRequest: { requestId: 'different', status: 'completed' } },
+    { pendingRequestId: null, lastRequest: { requestId: 'pending', status: 'rejected' } }
+  ]) {
+    renderer.renderState(createState([], properties));
+    assert.equal(input.value, '仍需保留');
+  }
+});
+
+for (const editMode of ['new-text', 'edit-back', 'composition', 'during-submit']) {
+  test(`recovered request does not clear user changes: ${editMode}`, async () => {
+    const renderer = await createRenderer();
+    renderer.renderState(createState());
+    const input = await writeDraft(renderer, '原文');
+    let complete;
+    renderer.fish.submitMessage = () => new Promise(resolve => { complete = resolve; });
+    const submitted = renderer.elements.get('message-form').dispatch('submit');
+    if (editMode === 'during-submit') { await writeDraft(renderer, '中间输入'); await writeDraft(renderer, '原文'); }
+    complete({ ok: true, data: { requestId: 'same-request', status: 'uncertain' } });
+    await submitted;
+    if (editMode === 'new-text') await writeDraft(renderer, '新草稿');
+    if (editMode === 'edit-back') { await writeDraft(renderer, '中间输入'); await writeDraft(renderer, '原文'); }
+    if (editMode === 'composition') await input.dispatch('compositionstart');
+    renderer.renderState(createState([], { lastRequest: { requestId: 'same-request', status: 'completed' } }));
+    assert.equal(input.value, editMode === 'new-text' ? '新草稿' : '原文');
+  });
+}
+
+for (const change of ['session', 'endpoint', 'round-trip', 'during-submit']) {
+  test(`recovered request discards its pending draft marker across ${change} change`, async () => {
+    const renderer = await createRenderer();
+    const original = createState();
+    renderer.renderState(original);
+    const input = await writeDraft(renderer, '会话草稿');
+    let complete;
+    renderer.fish.submitMessage = () => new Promise(resolve => { complete = resolve; });
+    const submitted = renderer.elements.get('message-form').dispatch('submit');
+    if (change === 'during-submit') renderer.renderState({ ...original, sessionId: 'new' });
+    complete({ ok: true, data: { requestId: 'same-request', status: 'uncertain' } });
+    await submitted;
+    const changed = change === 'endpoint' ? { ...original, baseUrl: 'https://other.example.test/fish/v1/' } : { ...original, sessionId: 'new' };
+    renderer.renderState(changed);
+    if (change === 'round-trip' || change === 'during-submit') renderer.renderState(original);
+    renderer.renderState({ ...(change === 'round-trip' || change === 'during-submit' ? original : changed),
+      lastRequest: { requestId: 'same-request', status: 'completed' } });
+    assert.equal(input.value, '会话草稿');
+  });
+}
+
+test('confirmation arriving before the uncertain IPC response still clears the unchanged draft', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState());
+  const input = await writeDraft(renderer, '先收到状态');
+  renderer.fish.submitMessage = async () => {
+    renderer.renderState(createState([], { lastRequest: { requestId: 'same-request', status: 'completed' } }));
+    return { ok: true, data: { requestId: 'same-request', status: 'uncertain' } };
+  };
+  await renderer.elements.get('message-form').dispatch('submit');
+  assert.equal(input.value, '');
+  assert.equal(renderer.elements.get('notice').hidden, true);
+});
 
 test('pending submission locks duplicates and accepted response never clears a changed draft', async () => {
   const renderer = await createRenderer();
@@ -1051,7 +1163,7 @@ test('approved compact styles keep original video scale, symmetric tails and sta
   for (const [fontSize, pixels, lineHeight] of [['small', 12, '1.45'], ['medium', 14, '1.5'], ['large', 16, '1.55']]) {
     assert.ok(chatCss.includes(`:root[data-font-size="${fontSize}"] { --message-font-size: ${pixels}px; --message-line-height: ${lineHeight}; }`));
   }
-  assert.match(chatCss, /\.message-content, #request-reply \{[^}]*font-size: var\(--message-font-size\); line-height: var\(--message-line-height\);/);
+  assert.match(chatCss, /\.message-content \{[^}]*font-size: var\(--message-font-size\); line-height: var\(--message-line-height\);/);
   assert.match(chatCss, /#message \{[^}]*font-size: var\(--message-font-size\); line-height: var\(--message-line-height\);/);
   assert.match(chatCss, /#status\[data-connected="true"\]::before \{ background: #26834a;/);
   assert.match(chatCss, /data-theme="dark"[^\n]*#status\[data-connected="true"\]::before \{ background: #70d995;/);
@@ -1073,6 +1185,453 @@ test('approved compact styles keep original video scale, symmetric tails and sta
   assert.match(settingsHtml, /默认中号，行高随字号同步调整/);
 });
 
+function messageArticles(renderer) {
+  return renderer.elements.get('messages').children.filter(element => element.tagName === 'ARTICLE');
+}
+
+function timeSeparators(renderer) {
+  return renderer.elements.get('messages').children.filter(element => element.tagName === 'TIME');
+}
+
+const imageAttachment = { kind: 'image', name: '截图.png', bytes: 2048, mediaType: 'image/png', width: 20, height: 10 };
+const draftAttachment = { ...imageAttachment, id: 'draft-1', previewUrl: 'data:image/png;base64,YWJj' };
+const attachmentsState = { attachmentsSupported: true, draftAttachments: [], sendingAttachments: false, attachmentProgress: null };
+
+function historyAttachment(renderer, messageIndex = 0, attachmentIndex = 0) {
+  return messageArticles(renderer)[messageIndex].children[2].children[attachmentIndex];
+}
+
+test('time separators use local dates, exact five-minute gaps and no invented unknown times', async () => {
+  const renderer = await createRenderer();
+  const date = new Date();
+  const at = (day, hour, minute, second = 0) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + day, hour, minute, second).getTime();
+  const messages = [
+    { id: 'unknown', time: null }, { id: 'a', time: at(-2, 23, 58) },
+    { id: 'b', time: at(-1, 0, 1) }, { id: 'unknown2', time: undefined },
+    { id: 'c', time: at(0, 10, 0) }, { id: 'd', time: at(0, 10, 4, 59) },
+    { id: 'e', time: at(0, 10, 9, 59) }, { id: 'invalid', time: NaN }
+  ].map(message => ({ ...message, role: 'assistant', text: message.id }));
+  renderer.renderState(createState(messages));
+  const separators = timeSeparators(renderer);
+  assert.equal(separators.length, 4);
+  assert.match(separators[0].textContent, /^\d{4}\/\d{2}\/\d{2} 23:58$/);
+  assert.equal(separators[1].textContent, '昨天 00:01');
+  assert.equal(separators[2].textContent, '今天 10:00');
+  assert.equal(separators[3].textContent, '今天 10:09');
+  for (const separator of separators) {
+    assert.ok(separator.title);
+    assert.equal(separator.getAttribute('aria-label'), separator.title);
+    assert.ok(Number.isFinite(Date.parse(separator.dateTime)));
+  }
+  const article = messageArticles(renderer)[4];
+  const content = article.children[1];
+  const writes = content.replacements;
+  renderer.renderState(structuredClone(createState(messages)));
+  assert.equal(messageArticles(renderer)[4], article);
+  assert.equal(content.replacements, writes);
+  assert.deepEqual(timeSeparators(renderer), separators);
+  assert.equal(renderer.elements.get('messages').replacements, 0);
+});
+
+test('time insertion and removal retain message elements and visible reading anchor', async () => {
+  const renderer = await createRenderer();
+  const messages = [{ id: 'a', role: 'assistant', text: '正在阅读的内容', time: null }];
+  renderer.renderState(createState(messages));
+  const history = renderer.elements.get('history');
+  history.clientHeight = 100;
+  history.scrollHeight = 1000;
+  history.scrollTop = 200;
+  const article = messageArticles(renderer)[0];
+  const content = article.children[1];
+  content.getBoundingClientRect = () => ({ top: 200 + timeSeparators(renderer).length * 30 - history.scrollTop, bottom: 220 + timeSeparators(renderer).length * 30 - history.scrollTop });
+  content.measureText = () => ({ ...content.getBoundingClientRect(), height: 20 });
+  renderer.renderState(createState([{ ...messages[0], time: Date.now() }]));
+  assert.equal(history.scrollTop, 230);
+  assert.equal(messageArticles(renderer)[0], article);
+  renderer.renderState(createState(messages));
+  assert.equal(history.scrollTop, 200);
+  assert.equal(messageArticles(renderer)[0], article);
+});
+
+test('history attachments stay lazy, preview only allowlisted image data, and reuse DOM on polls', async () => {
+  const renderer = await createRenderer();
+  const messages = [{ id: 'picture', role: 'assistant', text: '', attachments: [imageAttachment, { kind: 'file', name: '<report>.txt', bytes: 3 }] }];
+  renderer.renderState(createState(messages));
+  const card = historyAttachment(renderer);
+  const preview = card.children[0];
+  const image = preview.children[1];
+  assert.equal(messageArticles(renderer)[0].children[1].hidden, true);
+  assert.equal(image.src, undefined);
+  assert.equal(image.loading, 'lazy');
+  assert.deepEqual(getCalls(renderer, 'previewAttachment'), []);
+  assert.match(card.textContent, /截图\.png2 KB/);
+  assert.match(historyAttachment(renderer, 0, 1).textContent, /<report>\.txt3 B/);
+  renderer.fish.previewAttachment = async (...args) => {
+    renderer.calls.push({ method: 'previewAttachment', args });
+    return { ok: true, data: { dataUrl: 'data:image/png;base64,YWJj' } };
+  };
+  await preview.dispatch('click');
+  assert.equal(image.src, 'data:image/png;base64,YWJj');
+  assert.equal(image.hidden, false);
+  assert.equal(preview.getAttribute('aria-expanded'), 'true');
+  renderer.renderState(structuredClone(createState(messages)));
+  assert.equal(historyAttachment(renderer), card);
+  assert.equal(preview.children[1], image);
+  await preview.dispatch('click');
+  assert.equal(image.hidden, true);
+  await preview.dispatch('click');
+  assert.equal(image.hidden, false);
+  assert.deepEqual(getCalls(renderer, 'previewAttachment'), [['picture', 0]]);
+  assert.deepEqual(getCalls(renderer, 'saveAttachment'), []);
+  await card.children[1].children[1].dispatch('click');
+  await historyAttachment(renderer, 0, 1).children[0].children[1].dispatch('click');
+  assert.deepEqual(getCalls(renderer, 'saveAttachment'), [['picture', 0], ['picture', 1]]);
+  assert.equal(renderer.elements.get('notice').hidden, true);
+});
+
+for (const invalid of ['https://private.test/picture.png', 'file:///private.png', 'data:image/svg+xml;base64,YWJj', 'data:text/html;base64,YWJj', null]) {
+  test(`preview rejects unsupported source ${invalid}`, async () => {
+    const renderer = await createRenderer('chat', { previewAttachment: async () => ({ ok: true, data: { dataUrl: invalid } }) });
+    renderer.renderState(createState([{ id: 'image', role: 'user', text: '', attachments: [imageAttachment] }]));
+    const preview = historyAttachment(renderer).children[0];
+    await preview.dispatch('click');
+    assert.equal(preview.children[1].src, undefined);
+    assert.equal(preview.disabled, false);
+    assert.equal(renderer.elements.get('notice').textContent, '附件格式无效或无法读取，请重新选择。');
+    assert.ok(!renderer.elements.get('notice').textContent.includes('private'));
+  });
+}
+
+test('preview and save clicks return awaited actions, lock duplicates, handle cancellation and safe failures', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState([{ id: 'image', role: 'user', text: '', attachments: [imageAttachment] }]));
+  const card = historyAttachment(renderer);
+  for (const [method, button] of [['previewAttachment', card.children[0]], ['saveAttachment', card.children[1].children[1]]]) {
+    let complete;
+    renderer.fish[method] = (...args) => {
+      renderer.calls.push({ method, args });
+      return new Promise(resolve => { complete = resolve; });
+    };
+    const pending = button.dispatch('click');
+    assert.equal(button.disabled, true);
+    await button.dispatch('click');
+    assert.equal(getCalls(renderer, method).length, 1);
+    complete(method === 'previewAttachment' ? { ok: false, code: 'ATTACHMENT_CHANGED' } : { ok: true, data: { canceled: true } });
+    await pending;
+    assert.equal(button.disabled, false);
+    assert.ok(!renderer.elements.get('notice').textContent.includes('保存失败'));
+    renderer.fish[method] = async () => { throw new Error('private-save-path'); };
+    await button.dispatch('click');
+    assert.equal(renderer.elements.get('notice').textContent, '本地操作失败，请重试或检查客户端状态。');
+  }
+});
+
+test('new sessions cannot reuse downloaded images when message IDs repeat', async () => {
+  const renderer = await createRenderer('chat', { previewAttachment: async () => ({ ok: true, data: { dataUrl: 'data:image/png;base64,YWJj' } }) });
+  const messages = [{ id: 'same', role: 'assistant', text: '', attachments: [imageAttachment] }];
+  renderer.renderState(createState(messages));
+  const oldCard = historyAttachment(renderer);
+  await oldCard.children[0].dispatch('click');
+  renderer.renderState(createState(messages, { sessionId: 'other-session' }));
+  const newCard = historyAttachment(renderer);
+  assert.notEqual(newCard, oldCard);
+  assert.equal(newCard.children[0].children[1].src, undefined);
+});
+
+test('attachment-only reading anchors survive viewport reflow', async () => {
+  const renderer = await createRenderer();
+  const state = createState([{ id: 'image', role: 'assistant', text: '', attachments: [imageAttachment] }]);
+  renderer.renderState(state);
+  const history = renderer.elements.get('history');
+  history.scrollHeight = 1500;
+  history.clientHeight = 200;
+  history.scrollTop = 600;
+  const card = historyAttachment(renderer);
+  card.getBoundingClientRect = () => {
+    const top = (renderer.window.innerWidth === 384 ? 620 : 220) - history.scrollTop;
+    return { top, bottom: top + 210 };
+  };
+  for (const mode of ['reading', 'compact']) {
+    renderer.fish.toggleReading = async () => {
+      renderer.window.innerWidth = mode === 'reading' ? 760 : 384;
+      renderer.window.innerHeight = mode === 'reading' ? 820 : 500;
+      renderer.renderState({ ...state, chatMode: mode });
+      await renderer.window.dispatch('resize');
+      return { ok: true, data: { chatMode: mode, width: renderer.window.innerWidth, height: renderer.window.innerHeight } };
+    };
+    await renderer.elements.get('toggle-reading').dispatch('click');
+    await renderer.flushFrames();
+    await renderer.flushFrames();
+    assert.equal(history.scrollTop, mode === 'reading' ? 200 : 600);
+  }
+});
+
+test('attachment picker and removal wait for authoritative state and keep drafts stable across polls', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState([], attachmentsState));
+  const choose = renderer.elements.get('choose-attachments');
+  assert.equal(choose.disabled, false);
+  await choose.dispatch('click');
+  assert.deepEqual(getCalls(renderer, 'chooseAttachments'), [[]]);
+  assert.equal(renderer.elements.get('draft-attachments').hidden, true);
+  const state = createState([], { ...attachmentsState, draftAttachments: [draftAttachment] });
+  renderer.renderState(state);
+  const list = renderer.elements.get('draft-attachments');
+  const card = list.children[0];
+  assert.equal(list.hidden, false);
+  assert.equal(card.children[0].src, draftAttachment.previewUrl);
+  assert.match(card.textContent, /截图\.png2 KB/);
+  renderer.renderState(structuredClone(state));
+  assert.equal(list.children[0], card);
+  const remove = card.children[2];
+  await remove.dispatch('click');
+  assert.deepEqual(getCalls(renderer, 'removeAttachment'), [['draft-1']]);
+  assert.equal(list.children[0], card);
+  renderer.renderState(createState([], attachmentsState));
+  assert.equal(list.hidden, true);
+  assert.equal(renderer.elements.get('send').disabled, true);
+});
+
+test('paste and drop read binary files, leave text paste intact and prevent dropped file navigation', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState([], attachmentsState));
+  const form = renderer.elements.get('message-form');
+  const data = new Uint8Array([0, 1, 255]).buffer;
+  const file = { name: 'paste.png', type: 'image/png', size: 3, arrayBuffer: async () => data };
+  const pasted = await form.dispatch('paste', { clipboardData: { files: [file] } });
+  assert.equal(pasted.defaultPrevented, true);
+  const text = await form.dispatch('paste', { clipboardData: { files: [], items: [{ kind: 'string' }] } });
+  assert.equal(text.defaultPrevented, false);
+  const transfer = { types: ['Files'], files: [file] };
+  await form.dispatch('dragenter', { dataTransfer: transfer });
+  assert.equal(form.classList.contains('dragging-files'), true);
+  await form.dispatch('dragover', { dataTransfer: transfer });
+  assert.equal(transfer.dropEffect, 'copy');
+  const dropped = await form.dispatch('drop', { dataTransfer: transfer });
+  assert.equal(dropped.defaultPrevented, true);
+  assert.equal(form.classList.contains('dragging-files'), false);
+  assert.equal((await renderer.document.dispatch('drop', { dataTransfer: transfer })).defaultPrevented, true);
+  const calls = getCalls(renderer, 'addAttachments');
+  assert.equal(calls.length, 2);
+  for (const [files] of calls) {
+    assert.equal(files.length, 1);
+    assert.equal(files[0].name, 'paste.png');
+    assert.equal(files[0].mediaType, 'image/png');
+    assert.equal(files[0].data, data);
+  }
+  const clipboardItem = { kind: 'file', getAsFile: () => file };
+  await form.dispatch('paste', { clipboardData: { files: [], items: [clipboardItem] } });
+  assert.equal(getCalls(renderer, 'addAttachments').length, 3);
+});
+
+for (const properties of [{ attachmentsSupported: false }, { attachmentsSupported: undefined }, { connected: false }, { configured: false }, { busy: true }, { pendingRequestId: 'pending' }, { sendingAttachments: true }]) {
+  test(`attachment operations are disabled for ${JSON.stringify(properties)}`, async () => {
+    const renderer = await createRenderer();
+    renderer.renderState(createState([], { ...attachmentsState, draftAttachments: [draftAttachment], ...properties }));
+    const choose = renderer.elements.get('choose-attachments');
+    assert.equal(choose.disabled, true);
+    if (properties.attachmentsSupported === false) assert.match(choose.title, /升级/);
+    await choose.dispatch('click');
+    const remove = renderer.elements.get('draft-attachments').children[0].children[2];
+    assert.equal(remove.disabled, true);
+    await remove.dispatch('click');
+    const file = { name: 'a', type: '', arrayBuffer: async () => { assert.fail('blocked attachment was read'); } };
+    await renderer.elements.get('message-form').dispatch('paste', { clipboardData: { files: [file] } });
+    await renderer.elements.get('message-form').dispatch('drop', { dataTransfer: { types: ['Files'], files: [file] } });
+    assert.deepEqual(getCalls(renderer, 'chooseAttachments'), []);
+    assert.deepEqual(getCalls(renderer, 'removeAttachment'), []);
+    assert.deepEqual(getCalls(renderer, 'addAttachments'), []);
+    assert.equal(renderer.elements.get('send').disabled, true);
+  });
+}
+
+test('old state fields still allow text-only messages and disable unsupported attachment entry', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState());
+  await writeDraft(renderer, '兼容旧状态');
+  assert.equal(renderer.elements.get('send').disabled, false);
+  assert.equal(renderer.elements.get('choose-attachments').disabled, true);
+  renderer.renderState(createState([], { attachmentsSupported: false }));
+  assert.equal(renderer.elements.get('send').disabled, false);
+});
+
+test('attachment preparation locks concurrent add, remove and send until binary conversion completes', async () => {
+  const renderer = await createRenderer();
+  const state = createState([], { ...attachmentsState, draftAttachments: [draftAttachment] });
+  renderer.renderState(state);
+  let complete;
+  const file = { name: 'second.png', type: 'image/png', size: 3, arrayBuffer: () => new Promise(resolve => { complete = resolve; }) };
+  const form = renderer.elements.get('message-form');
+  const pending = form.dispatch('paste', { clipboardData: { files: [file] } });
+  renderer.renderState(structuredClone(state));
+  assert.equal(renderer.elements.get('send').disabled, true);
+  await renderer.elements.get('choose-attachments').dispatch('click');
+  await renderer.elements.get('draft-attachments').children[0].children[2].dispatch('click');
+  await form.dispatch('submit');
+  assert.deepEqual(getCalls(renderer, 'chooseAttachments'), []);
+  assert.deepEqual(getCalls(renderer, 'removeAttachment'), []);
+  assert.deepEqual(getCalls(renderer, 'submitMessage'), []);
+  complete(new Uint8Array([1, 2, 3]).buffer);
+  await pending;
+  assert.equal(getCalls(renderer, 'addAttachments').length, 1);
+  assert.equal(renderer.elements.get('send').disabled, false);
+});
+
+test('paste conversion cannot attach files to a different endpoint or session', async () => {
+  for (const changed of [{ sessionId: 'new-session' }, { baseUrl: 'https://other.example.test/fish/v1/' }, { connected: false }, { busy: true }]) {
+    const renderer = await createRenderer();
+    const state = createState([], attachmentsState);
+    renderer.renderState(state);
+    let complete;
+    const file = { name: 'a.png', type: 'image/png', size: 1, arrayBuffer: () => new Promise(resolve => { complete = resolve; }) };
+    const pending = renderer.elements.get('message-form').dispatch('paste', { clipboardData: { files: [file] } });
+    renderer.renderState({ ...state, ...changed });
+    complete(new Uint8Array([1]).buffer);
+    await pending;
+    assert.deepEqual(getCalls(renderer, 'addAttachments'), []);
+    assert.equal(renderer.elements.get('notice').hidden, false);
+  }
+});
+
+test('attachment descriptor updates rebuild only attachment cards, leaving message text untouched', async () => {
+  const renderer = await createRenderer();
+  const message = { id: 'm', role: 'user', text: '说明内容', attachments: [imageAttachment] };
+  renderer.renderState(createState([message]));
+  const article = messageArticles(renderer)[0];
+  const content = article.children[1];
+  const oldCard = historyAttachment(renderer);
+  const replacements = content.replacements;
+  renderer.renderState(createState([{ ...message, attachments: [{ ...imageAttachment, name: '新截图.png' }] }]));
+  assert.equal(messageArticles(renderer)[0], article);
+  assert.equal(article.children[1], content);
+  assert.equal(content.replacements, replacements);
+  assert.notEqual(historyAttachment(renderer), oldCard);
+  assert.match(historyAttachment(renderer).textContent, /新截图\.png/);
+});
+
+test('draft previews reject network URLs and adding attachments preserves text selection', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState([], attachmentsState));
+  const input = await writeDraft(renderer, '保留输入光标');
+  input.selectionStart = 1;
+  input.selectionEnd = 3;
+  renderer.renderState(createState([], { ...attachmentsState, draftAttachments: [{ ...draftAttachment, previewUrl: 'https://private.test/a.png' }] }));
+  const card = renderer.elements.get('draft-attachments').children[0];
+  assert.ok(card.children.every(element => element.tagName !== 'IMG'));
+  assert.equal(input.value, '保留输入光标');
+  assert.equal(input.selectionStart, 1);
+  assert.equal(input.selectionEnd, 3);
+});
+
+test('file count and byte limits reject before reading, and conversion failure stays safe', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState([], attachmentsState));
+  const form = renderer.elements.get('message-form');
+  let reads = 0;
+  const file = { name: 'large', type: '', size: 26 * 1024 * 1024, arrayBuffer: async () => { reads += 1; throw new Error('private-path'); } };
+  await form.dispatch('paste', { clipboardData: { files: [file] } });
+  assert.equal(reads, 0);
+  assert.equal(renderer.elements.get('notice').textContent, '附件过大，请选择较小的文件。');
+  await form.dispatch('paste', { clipboardData: { files: Array(6).fill({ ...file, size: 1 }) } });
+  assert.equal(reads, 0);
+  assert.match(renderer.elements.get('notice').textContent, /数量已达上限/);
+  await form.dispatch('paste', { clipboardData: { files: [{ ...file, size: 1 }] } });
+  assert.equal(reads, 1);
+  assert.equal(renderer.elements.get('notice').textContent, '本地操作失败，请重试或检查客户端状态。');
+  assert.equal(renderer.elements.get('choose-attachments').disabled, false);
+  assert.deepEqual(getCalls(renderer, 'addAttachments'), []);
+});
+
+for (const outcome of ['accepted', 'running', 'completed', 'failed', 'rejected', 'uncertain', 'error', 'throw']) {
+  test(`attachment-only submission ${outcome} uses existing draft and honors authoritative clearing`, async () => {
+    const renderer = await createRenderer();
+    const state = createState([], { ...attachmentsState, draftAttachments: [draftAttachment] });
+    renderer.renderState(state);
+    renderer.fish.submitMessage = async text => {
+      renderer.calls.push({ method: 'submitMessage', args: [text] });
+      if (outcome === 'throw') throw new Error('private-upload');
+      if (outcome === 'error') return { ok: false, code: 'ATTACHMENT_UPLOAD_FAILED' };
+      return { ok: true, data: { status: outcome } };
+    };
+    assert.equal(renderer.elements.get('send').disabled, false);
+    const form = renderer.elements.get('message-form');
+    await form.dispatch('submit');
+    assert.deepEqual(getCalls(renderer, 'submitMessage'), [['']]);
+    assert.equal(renderer.elements.get('draft-attachments').hidden, false);
+    if (['accepted', 'running', 'completed', 'failed'].includes(outcome)) {
+      renderer.renderState(createState([], attachmentsState));
+      assert.equal(renderer.elements.get('draft-attachments').hidden, true);
+    } else {
+      renderer.renderState(structuredClone(state));
+      assert.equal(renderer.elements.get('draft-attachments').hidden, false);
+      assert.ok(!renderer.elements.get('notice').textContent.includes('private-upload'));
+    }
+  });
+}
+
+test('attachment-only Enter preserves IME guards and submission locks attachment edits', async () => {
+  const renderer = await createRenderer();
+  renderer.renderState(createState([], { ...attachmentsState, draftAttachments: [draftAttachment] }));
+  const input = renderer.elements.get('message');
+  for (const guard of [{ shiftKey: true }, { isComposing: true }, { keyCode: 229 }]) {
+    await input.dispatch('keydown', { key: 'Enter', ...guard });
+  }
+  await input.dispatch('compositionstart');
+  await input.dispatch('keydown', { key: 'Enter' });
+  assert.deepEqual(getCalls(renderer, 'submitMessage'), []);
+  await input.dispatch('compositionend');
+  let complete;
+  renderer.fish.submitMessage = text => {
+    renderer.calls.push({ method: 'submitMessage', args: [text] });
+    return new Promise(resolve => { complete = resolve; });
+  };
+  await input.dispatch('keydown', { key: 'Enter' });
+  assert.deepEqual(getCalls(renderer, 'submitMessage'), [['']]);
+  assert.equal(renderer.elements.get('choose-attachments').disabled, true);
+  assert.equal(renderer.elements.get('draft-attachments').children[0].children[2].disabled, true);
+  await renderer.elements.get('message-form').dispatch('submit');
+  assert.equal(getCalls(renderer, 'submitMessage').length, 1);
+  complete({ ok: true, data: { status: 'accepted' } });
+  await new Promise(resolve => setImmediate(resolve));
+});
+
+test('upload progress and cancellation preserve drafts and block repeated cancellation', async () => {
+  const renderer = await createRenderer();
+  const state = createState([], { ...attachmentsState, draftAttachments: [draftAttachment], sendingAttachments: true, attachmentProgress: { completed: 1, total: 2 } });
+  renderer.renderState(state);
+  assert.equal(renderer.elements.get('attachment-upload').hidden, false);
+  assert.equal(renderer.elements.get('attachment-progress').textContent, '正在上传附件 1 / 2');
+  assert.equal(renderer.elements.get('send').disabled, true);
+  let complete;
+  renderer.fish.cancelAttachmentUpload = () => {
+    renderer.calls.push({ method: 'cancelAttachmentUpload', args: [] });
+    return new Promise(resolve => { complete = resolve; });
+  };
+  const button = renderer.elements.get('cancel-attachment-upload');
+  const pending = button.dispatch('click');
+  assert.equal(button.disabled, true);
+  await button.dispatch('click');
+  renderer.renderState(structuredClone(state));
+  assert.equal(button.disabled, true);
+  complete({ ok: true, data: {} });
+  await pending;
+  assert.deepEqual(getCalls(renderer, 'cancelAttachmentUpload'), [[]]);
+  renderer.renderState({ ...state, sendingAttachments: false, attachmentProgress: null, notice: 'UPLOAD_CANCELLED' });
+  assert.equal(renderer.elements.get('attachment-upload').hidden, true);
+  assert.equal(renderer.elements.get('draft-attachments').hidden, false);
+  assert.equal(renderer.elements.get('notice').textContent, '附件上传已取消，草稿已保留。');
+  assert.equal(renderer.elements.get('send').disabled, false);
+});
+
+test('attachment entrypoint loads helpers in order, accepts empty text and only expands image CSP', async () => {
+  const html = await fs.readFile(path.join(root, 'chat.html'), 'utf8');
+  assert.deepEqual(Array.from(html.matchAll(/<script src="([^"]+)" defer>/g), match => match[1]),
+    ['shared.js', 'markdown.js', 'attachments.js', 'chat.js']);
+  assert.match(html, /img-src 'self' data:;/);
+  assert.match(html, /connect-src 'none';/);
+  assert.doesNotMatch(html, /<textarea[^>]*\brequired\b|request-result|request-title|request-reply/);
+});
+
 test('all renderer entrypoints preserve CSP and key entry exists only in settings', async () => {
   for (const name of ['chat', 'settings', 'pet']) {
     const html = await fs.readFile(path.join(root, `${name}.html`), 'utf8');
@@ -1082,7 +1641,7 @@ test('all renderer entrypoints preserve CSP and key entry exists only in setting
     if (name === 'settings') assert.match(html, /id="api-key" type="password" required minlength="16" maxlength="4096" autocomplete="off"/);
     else assert.doesNotMatch(html, /id="api-key"/);
   }
-  for (const name of ['shared', 'markdown', 'chat', 'settings', 'pet']) {
+  for (const name of ['shared', 'markdown', 'attachments', 'chat', 'settings', 'pet']) {
     const source = await fs.readFile(path.join(root, `${name}.js`), 'utf8');
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|\beval\(|\bfetch\(|\brequire\(|localStorage|sessionStorage|Authorization|keyCiphertext/);
   }

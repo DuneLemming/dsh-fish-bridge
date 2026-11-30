@@ -16,7 +16,7 @@ test('window isolation, navigation policy and sandbox stay explicit', async () =
 });
 
 test('renderer has no key retrieval, direct network, HTML injection or node access', async () => {
-  for (const name of ['chat.js', 'pet.js', 'settings.js', 'shared.js', 'markdown.js']) {
+  for (const name of ['chat.js', 'pet.js', 'settings.js', 'shared.js', 'markdown.js', 'attachments.js']) {
     const source = await fs.readFile(path.join(root, 'ui', name), 'utf8');
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|\beval\(|\bfetch\(|\brequire\(|localStorage|sessionStorage|Authorization|keyCiphertext/);
   }
@@ -35,7 +35,7 @@ test('key entry is masked and file import is removed while main-process validati
   assert.match(html, /id="api-key" type="password" required minlength="16" maxlength="4096" autocomplete="off"/);
   const main = await fs.readFile(path.join(root, 'main.cjs'), 'utf8');
   assert.ok(main.includes('const { baseUrl, key } = validateConnection(payload)'));
-  assert.doesNotMatch(main, /selectKeyFile|showOpenDialog|KEY_SELECTION_CANCELLED/);
+  assert.doesNotMatch(main, /selectKeyFile|KEY_SELECTION_CANCELLED/);
   assert.ok(main.includes('return { baseUrl };'));
   const preload = await fs.readFile(path.join(root, 'preload.cjs'), 'utf8');
   assert.ok(preload.includes("ipcRenderer.invoke('fish:configure', { baseUrl, key })"));

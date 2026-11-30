@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { ACTIVE, extractText, failRequest, hashText, validateMessage } from './validation.mjs';
+import { ACTIVE, extractText, failRequest, hashText, hashConversation, validateMessage, validateConversationMessage } from './validation.mjs';
+import { conversationHistory } from './conversation.mjs';
+import { createUploads, knownAttachmentRejection } from './uploads.mjs';
 import { describeRequest } from './store.mjs';
 import { createAppearanceState } from './appearance.mjs';
 
@@ -9,6 +11,8 @@ export function createBridge(ctx, config, adapter, store, tracker) {
   let fault = null;
   let lastSessionId = null;
   const appearance = createAppearanceState();
+  const uploads = createUploads(ctx, adapter, requireHome);
+  tracker.setAdapter?.(adapter);
 
   function requireHome() {
     if (fault) failRequest(503, 'bridge_unhealthy');
@@ -51,9 +55,10 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     const home = requireHome();
     expireRequests();
     const busy = adapter.getBusy(home.sessionId);
-    return { version: 1, build: '0.3.2', sessionId: home.sessionId,
+    return { version: 1, build: '0.3.3', sessionId: home.sessionId,
       busy: submitting || store.hasActive() || busy, cursor: store.getCursor(),
-      appearance: appearance.snapshot(home.sessionId) };
+      appearance: appearance.snapshot(home.sessionId),
+      capabilities: { conversation: 2, attachments: uploads.capabilities() } };
   }
 
   async function getHistory() {
@@ -69,6 +74,80 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     }
     if (requireHome().sessionId !== home.sessionId) failRequest(409, 'session_rotated');
     return { sessionId: home.sessionId, messages: messages.slice(-100) };
+  }
+
+  async function getConversationHistory() {
+    const home = requireHome();
+    const snapshot = await adapter.readSession(home.sessionId);
+    const messages = conversationHistory(home.sessionId, snapshot.events, adapter, store);
+    if (requireHome().sessionId !== home.sessionId) failRequest(409, 'session_rotated');
+    return { sessionId: home.sessionId, messages };
+  }
+
+  async function getConversationRequest(requestId) {
+    getRequest(requestId);
+    let record = store.getRequest(requestId);
+    // Older databases have no message descriptors. Recover only the exact recorded turn.
+    if (record.replyMessages === '[]' && record.turn !== null) {
+      const snapshot = await adapter.readSession(record.sessionId);
+      const messages = conversationHistory(record.sessionId, snapshot.events.filter(event =>
+        event.type === 'assistant/message' && event.data.turn === record.turn), adapter, store, Infinity);
+      // Live assistant events may have arrived while the snapshot was loading.
+      record = store.getRequest(requestId);
+      if (record.replyMessages === '[]') record = store.updateRequest(requestId, { replyMessages: messages });
+    }
+    return { ...describeRequest(record), messages: JSON.parse(record.replyMessages) };
+  }
+
+  async function submitConversationMessage(body) {
+    if (configuring) failRequest(409, 'configuration_busy');
+    validateConversationMessage(body);
+    const textHash = hashConversation(body);
+    const existing = store.getRequest(body.requestId);
+    if (existing) {
+      if (existing.textHash !== textHash) failRequest(409, 'request_id_conflict');
+      return getConversationRequest(body.requestId);
+    }
+    adapter.validateText(body.text);
+    if (requireHome().sessionId !== body.sessionId) failRequest(409, 'session_rotated');
+    if (submitting || store.hasActive()) failRequest(409, 'fish_busy');
+    submitting = true;
+    try {
+      return await adapter.withSessionLock(async () => {
+        if (requireHome().sessionId !== body.sessionId) failRequest(409, 'session_rotated');
+        const agent = await adapter.prepareSession(body.sessionId);
+        if (requireHome().sessionId !== body.sessionId) failRequest(409, 'session_rotated');
+        if (adapter.isBusy(agent)) failRequest(409, 'fish_busy');
+        const items = uploads.resolve(body, agent);
+        const content = [...(body.text ? [{ type: 'text', text: body.text }] : []),
+          ...items.map(item => ({ type: 'file', receiptId: item.receiptId }))];
+        const record = { requestId: body.requestId, textHash, sessionId: body.sessionId, rpcId: `fish-bridge-${body.requestId}` };
+        store.insertRequest(record);
+        uploads.bind(items, body.requestId);
+        adapter.declareSource(record.rpcId);
+        try {
+          const result = await adapter.prompt({ rpcId: record.rpcId, sessionId: body.sessionId, content, timeZone: config.timeZone }, AbortSignal.timeout(15000));
+          if (result.accepted !== true) throw new Error('prompt_not_accepted');
+          if (store.getRequest(body.requestId).status === 'submitting') store.updateRequest(body.requestId, { status: 'accepted' });
+        } catch (error) {
+          const current = store.getRequest(body.requestId);
+          if (knownAttachmentRejection(error) && current.status === 'submitting') {
+            store.updateRequest(body.requestId, { status: 'failed', error: 'attachment_rejected' });
+            uploads.bind(items, undefined);
+            failRequest(422, 'attachment_rejected');
+          }
+          if (ACTIVE.has(current.status)) store.updateRequest(body.requestId, { status: 'uncertain', error: 'admission_uncertain' });
+          ctx.logger.warn(`fish-bridge: ${body.requestId} admission_uncertain`);
+        }
+        const current = store.getRequest(body.requestId);
+        return { ...describeRequest(current), messages: JSON.parse(current.replyMessages) };
+      });
+    } finally { submitting = false; }
+  }
+
+  async function uploadAttachment(uploadId, headers, data, signal) {
+    if (configuring) failRequest(409, 'configuration_busy');
+    return uploads.upload(uploadId, headers, data, signal);
   }
 
   async function submitMessage(body) {
@@ -126,7 +205,7 @@ export function createBridge(ctx, config, adapter, store, tracker) {
 
   function beginConfiguration() {
     if (configuring) failRequest(409, 'configuration_busy');
-    if (submitting || store.listUnsettled().length > 0) failRequest(409, 'pending_requests');
+    if (submitting || uploads.pending || store.listUnsettled().length > 0) failRequest(409, 'pending_requests');
     configuring = true;
     return () => { configuring = false; };
   }
@@ -148,7 +227,8 @@ export function createBridge(ctx, config, adapter, store, tracker) {
   }
 
   return { requireHome, recordFailure, observeEvent, getStatus, getHistory, submitMessage, getRequest, beginConfiguration,
-    getAppearance, setAppearance, dispose: appearance.dispose,
+    getConversationHistory, getConversationRequest, submitConversationMessage, uploadAttachment, discardAttachment: uploads.discard, readAttachment: uploads.read,
+    getAppearance, setAppearance, dispose() { uploads.dispose(); appearance.dispose(); },
     getBusy: sessionId => {
       expireRequests();
       return sessionId === lastSessionId && (submitting || store.hasActive());

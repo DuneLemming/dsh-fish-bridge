@@ -58,7 +58,7 @@ async function createApplication(configured = true) {
     setPosition(x, y) { this.bounds.x = x; this.bounds.y = y; this.emit('move'); }
     setMinimumSize(width, height) { this.minimum = [width, height]; }
     setResizable(value) { this.resizable = value; }
-    setAlwaysOnTop(value) { this.topmost = value; }
+    setAlwaysOnTop(value, level) { this.topmost = value; this.level = level; }
     setSkipTaskbar(value) { this.skipTaskbar = value; }
     setBackgroundColor(color) { this.backgroundColor = color; }
     show() { this.visible = true; }
@@ -84,16 +84,18 @@ async function createApplication(configured = true) {
     async clearProgress() { calls.cleared = true; }
   }
   class FakeController {
-    constructor() { calls.controller = this; }
+    constructor() { calls.controller = this; this.sessionId = 'session-a'; this.messages = [];
+      this.api = { readAttachment: async () => ({ data: Buffer.from('abc'), mediaType: 'image/png' }) }; }
+    cancelAttachmentUpload() { calls.cancelledUpload = true; }
     getSnapshot() {
       return { configured: true, baseUrl: 'https://example.test/fish/v1/', messages: [],
-        connected: true, pendingRequestId: null, unreadCount: 1, unreadRevision: 7 };
+        connected: true, busy: false, sessionId: this.sessionId, attachmentsSupported: true, pendingRequestId: this.pendingRequestId ?? null, unreadCount: 1, unreadRevision: 7, ...calls.state };
     }
     startPolling() { this.stopped = false; }
     async stopPolling() { this.stopped = true; }
     markRead(revision) { calls.reads.push(revision); }
     runExclusive(operation) { return operation(); }
-    submitMessage(text) { calls.submitted.push(text); }
+    submitMessage(text, attachments) { calls.submitted.push(text); calls.submittedAttachments = attachments; return { status: 'accepted' }; }
   }
   const area = { x: 0, y: 0, width: 1920, height: 1040 };
   const screen = Object.assign(new EventEmitter(), {
@@ -112,16 +114,21 @@ async function createApplication(configured = true) {
     ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on() {} },
     Menu: { setApplicationMenu() {}, buildFromTemplate: items => ({ popup() {}, items }) },
     Tray: class extends EventEmitter { setToolTip() {} setContextMenu() {} },
-    nativeImage: { createFromPath: () => ({ isEmpty: () => false, resize() { return this; } }) },
+    nativeImage: { createFromBuffer: () => ({ isEmpty: () => false, resize() { return this; }, toDataURL: () => 'data:image/png;base64,YWJj' }), createFromPath: () => ({ isEmpty: () => false, resize() { return this; } }) },
     session: { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {}, on() {},
       webRequest: { onBeforeRequest() {} } } },
-    safeStorage: {}, dialog: { showErrorBox() {} }
+    safeStorage: {}, dialog: { showErrorBox() {}, showOpenDialog: async () => calls.openDialog ?? ({ canceled: true }), showSaveDialog: async () => calls.saveDialog ?? ({ canceled: true }) }
   };
   const context = vm.createContext({
     __dirname: root, process: { platform: 'win32' }, console, Buffer,
     require(name) {
       if (name === 'electron') return electron;
-      if (name === 'node:fs/promises') return { access: async () => {} };
+      if (name === 'node:fs/promises') return {
+        access: async () => {},
+        writeFile: async (...args) => { calls.written = args; },
+        rename: async (...args) => { calls.renamed = args; if (calls.renameError) throw new Error('private filesystem error'); },
+        unlink: async value => { calls.removedTemporary = value; }
+      };
       if (name === './src/store.cjs') return { ClientStore: FakeStore };
       if (name === './src/controller.cjs') return { FishController: FakeController };
       return name.startsWith('.') ? require(path.join(root, name)) : require(name);
@@ -177,13 +184,14 @@ test('toggle and close hide the same window, blur never collapses and reading mo
   assert.equal(app.chat.isVisible(), true);
 });
 
-test('settings temporarily removes pet and compact chat topmost without hiding or resetting either window', async () => {
+test('pet stays above normal windows while settings only lowers compact chat', async () => {
   const app = await createApplication();
   await app.invoke('fish:show-chat', app.pet);
   await app.invoke('fish:show-settings', app.chat);
   assert.equal(app.settings.isFocused(), true);
   assert.equal(app.chat.isVisible(), true);
-  assert.equal(app.pet.topmost, false);
+  assert.equal(app.pet.topmost, true);
+  assert.equal(app.pet.level, 'screen-saver');
   assert.equal(app.chat.topmost, false);
   await app.invoke('fish:reading', app.chat);
   await app.invoke('fish:reading', app.chat);
@@ -339,4 +347,91 @@ test('theme changes only after validation and persistence, publishing to all thr
   assert.equal((await app.invoke('fish:theme', app.settings, 'dark')).ok, true);
   assert.deepEqual(app.calls.preferences, [{ theme: 'dark', fontSize: 'medium' }]);
   for (const window of [app.pet, app.chat, app.settings]) assert.equal(window.state.theme, 'dark');
+});
+
+
+test('attachment IPC is chat-only, rejects paths, clears drafts after sending and never reads arbitrary IDs', async () => {
+  const app = await createApplication();
+  const file = { name: 'report.txt', mediaType: 'text/plain', data: new Uint8Array([1, 2, 3]) };
+  assert.equal((await app.invoke('fish:add-attachments', app.settings, [file])).code, 'IPC_DENIED');
+  assert.equal((await app.invoke('fish:add-attachments', app.chat, [{ name: '../secret', data: file.data }])).ok, false);
+  assert.equal((await app.invoke('fish:add-attachments', app.chat, [file])).ok, true);
+  assert.equal(app.chat.state.draftAttachments.length, 1);
+  assert.equal(app.chat.state.draftAttachments[0].data, undefined);
+  assert.equal((await app.invoke('fish:submit', app.chat, '')).ok, true);
+  assert.equal(app.calls.submittedAttachments[0].data.length, 3);
+  assert.equal(app.chat.state.draftAttachments.length, 0);
+  assert.equal((await app.invoke('fish:preview-attachment', app.chat, { messageId: 'unknown', index: 0 })).ok, false);
+  app.calls.controller.messages = [{ id: 'm', role: 'user', attachments: [{ kind: 'image', name: 'a.png', bytes: 3, mediaType: 'image/png' }] }];
+  assert.equal((await app.invoke('fish:preview-attachment', app.chat, { messageId: 'm', index: 0 })).data.dataUrl, 'data:image/png;base64,YWJj');
+  assert.equal((await app.invoke('fish:save-attachment', app.chat, { messageId: 'm', index: 0, path: '/evil' })).ok, false);
+  assert.equal((await app.invoke('fish:save-attachment', app.chat, { messageId: 'm', index: 0 })).data.cancelled, true);
+});
+
+test('attachment selection and drafts are locked to the current session and real send state', async () => {
+  const app = await createApplication();
+  assert.equal((await app.invoke('fish:choose-attachments', app.chat)).data.cancelled, true);
+  await app.invoke('fish:add-attachments', app.chat, [{ name: 'a.txt', data: new Uint8Array([1]) }]);
+  app.calls.state = { busy: true };
+  assert.equal((await app.invoke('fish:remove-attachment', app.chat, app.chat.state.draftAttachments[0].id)).code, 'BUSY');
+  app.calls.state = { busy: false, sessionId: 'new-home' };
+  await app.invoke('fish:show-chat', app.pet);
+  assert.equal(app.chat.state.draftAttachments.length, 0);
+  await app.invoke('fish:cancel-attachment-upload', app.chat);
+  assert.equal(app.calls.cancelledUpload, true);
+});
+
+
+test('same endpoint reconfiguration forces capability negotiation before consuming more events', async () => {
+  const app = await createApplication();
+  app.calls.controller.initialized = true;
+  const result = await app.invoke('fish:configure', app.settings, { baseUrl: 'https://example.test/fish/v1/', key: 'test-bearer-key-not-real' });
+  assert.equal(result.ok, true); assert.equal(app.calls.controller.initialized, false);
+});
+
+test('main refuses captured attachment draft if queued work rotates Home before send', async () => {
+  const app = await createApplication();
+  await app.invoke('fish:add-attachments', app.chat, [{ name: 'old.txt', data: new Uint8Array([1]) }]);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  app.calls.controller.runExclusive = operation => gate.then(operation);
+  const pending = app.invoke('fish:submit', app.chat, '');
+  app.calls.controller.sessionId = 'new-home'; release();
+  assert.equal((await pending).code, 'SESSION_CHANGED');
+  assert.equal(app.calls.submitted.length, 0);
+});
+
+
+test('unknown submission confirmation clears only the admitted attachment draft', async () => {
+  const app = await createApplication();
+  await app.invoke('fish:add-attachments', app.chat, [{ name: 'sent.txt', data: new Uint8Array([1]) }]);
+  app.calls.controller.submitMessage = () => ({ status: 'uncertain', requestId: 'unknown-id' });
+  await app.invoke('fish:submit', app.chat, '');
+  assert.equal(app.chat.state.draftAttachments.length, 1);
+  app.calls.state = { lastRequest: { requestId: 'other', status: 'completed' } };
+  await app.invoke('fish:show-chat', app.pet); assert.equal(app.chat.state.draftAttachments.length, 1);
+  app.calls.state = { lastRequest: { requestId: 'unknown-id', status: 'completed' } };
+  await app.invoke('fish:show-chat', app.pet); assert.equal(app.chat.state.draftAttachments.length, 0);
+});
+
+
+test('native save writes verified bytes to a temporary sibling then replaces only the dialog destination', async () => {
+  const app = await createApplication();
+  app.calls.controller.messages = [{ id: 'm', role: 'user', attachments: [{ kind: 'file', name: 'a.txt', bytes: 3 }] }];
+  app.calls.saveDialog = { canceled: false, filePath: '/chosen/user-file.txt' };
+  const result = await app.invoke('fish:save-attachment', app.chat, { messageId: 'm', index: 0 });
+  assert.equal(result.ok, true); assert.equal(result.data.cancelled, false);
+  assert.match(app.calls.written[0], /^\/chosen\/\.fish-save-[a-f0-9-]+\.tmp$/);
+  assert.equal(app.calls.written[1].toString(), 'abc'); assert.equal(app.calls.written[2].flag, 'wx');
+  assert.equal(app.calls.renamed[0], app.calls.written[0]); assert.equal(app.calls.renamed[1], '/chosen/user-file.txt');
+});
+
+test('failed native save cleans only its temporary file and returns a fixed safe error', async () => {
+  const app = await createApplication();
+  app.calls.controller.messages = [{ id: 'm', role: 'user', attachments: [{ kind: 'file', name: 'a.txt', bytes: 3 }] }];
+  app.calls.saveDialog = { canceled: false, filePath: '/chosen/user-file.txt' }; app.calls.renameError = true;
+  const result = await app.invoke('fish:save-attachment', app.chat, { messageId: 'm', index: 0 });
+  assert.equal(result.ok, false); assert.equal(result.code, 'ATTACHMENT_SAVE_FAILED');
+  assert.equal(app.calls.removedTemporary, app.calls.written[0]);
+  assert.notEqual(app.calls.removedTemporary, app.calls.saveDialog.filePath);
 });
