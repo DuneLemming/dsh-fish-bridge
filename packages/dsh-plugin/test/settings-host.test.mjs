@@ -18,7 +18,11 @@ test('宿主HTTP承载设置路由，Key不会出现在公共元信息或错误�
     },
     logger: { error() {} },
   };
-  const server = createServer(createSettingsHandler(ctx, { key, publicUrl: 'https://api.example.com/fish/v1/', adapter: { driver: 'legacy-fish-1.1.3' } }));
+  const server = createServer(createSettingsHandler(ctx, {
+    input: { fishRoot: '/isolated/fish', publicUrl: 'https://api.example.com/fish/v1/', port: 17323, timeZone: 'Asia/Shanghai' },
+    state: { key, stateDir: '/isolated/dsh-home/dsh-fish-bridge' }, ready: true,
+    canConfigure: () => true, beginConfiguration: () => () => {},
+  }));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;

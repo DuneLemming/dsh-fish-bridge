@@ -297,6 +297,27 @@ test('bridge 定位期间 home 轮换时拒绝提交，不发送原文', async t
   assert.equal(fixture.store.hasActive(), false);
 });
 
+test('配置切换锁阻止新投递，定位中或已有未结算请求拒绝配置', async t => {
+  const fixture = createFixture(t);
+  const release = fixture.bridge.beginConfiguration();
+  assert.throws(() => fixture.bridge.beginConfiguration(), checkError(409, 'configuration_busy'));
+  await assert.rejects(fixture.bridge.submitMessage(createBody()), checkError(409, 'configuration_busy'));
+  assert.equal(fixture.calls.prompts.length, 0);
+  release();
+  let complete;
+  const pending = new Promise(resolve => { complete = resolve; });
+  fixture.ctx.sessionQuery.readSurface = async () => { await pending; return fixture.snapshot; };
+  const result = fixture.bridge.submitMessage(createBody());
+  assert.throws(() => fixture.bridge.beginConfiguration(), checkError(409, 'pending_requests'));
+  complete();
+  const accepted = await result;
+  assert.throws(() => fixture.bridge.beginConfiguration(), checkError(409, 'pending_requests'));
+  fixture.store.updateRequest(accepted.requestId, { status: 'uncertain' });
+  assert.throws(() => fixture.bridge.beginConfiguration(), checkError(409, 'pending_requests'));
+  fixture.store.updateRequest(accepted.requestId, { status: 'completed' });
+  fixture.bridge.beginConfiguration()();
+});
+
 test('bridge busy 检查 agent 状态和两个队列，不尝试调用 prompt', async t => {
   const fixture = createFixture(t);
   assert.equal(fixture.adapter.isBusy(undefined), false);

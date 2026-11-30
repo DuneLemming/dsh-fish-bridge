@@ -1,26 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { apply, inject, name } from '../index.mjs';
+import { apply, Config, inject, name } from '../index.mjs';
 import { openStore } from '../store.mjs';
 import { hashText } from '../validation.mjs';
 
-const key = `fish_${'a'.repeat(43)}`;
+const key = `fish_${Buffer.alloc(32, 97).toString('base64url')}`;
 
 function createFixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'fish-index-test-'));
   const adapter = { driver: 'legacy-fish-1.1.3', root: join(root, 'fish'), packageDir: join(root, 'fish-package'), hostPackageDir: join(root, 'host-package') };
-  const config = { adapter, stateDir: join(root, 'state'), keyFile: join(root, 'api.key'), port: 18888,
-    timeZone: 'Asia/Shanghai', publicUrl: 'https://api.example.com/fish/v1/' };
-  for (const directory of [adapter.root, adapter.packageDir, adapter.hostPackageDir, config.stateDir]) mkdirSync(directory, { mode: 0o700 });
+  const stateDir = join(root, 'dsh-fish-bridge');
+  const keyFile = join(stateDir, 'api-key');
+  const config = { fishRoot: adapter.root, port: 18888, timeZone: 'Asia/Shanghai', publicUrl: 'https://api.example.com/fish/v1/' };
+  for (const directory of [adapter.root, adapter.packageDir, adapter.hostPackageDir, stateDir]) mkdirSync(directory, { mode: 0o700 });
   mkdirSync(join(adapter.root, 'home'));
   writeFileSync(join(adapter.packageDir, 'package.json'), JSON.stringify({ type: 'module', version: '1.1.3' }));
   writeFileSync(join(adapter.hostPackageDir, 'package.json'), JSON.stringify({ version: '0.2.2-rc.5' }));
-  writeFileSync(config.keyFile, `${key}\n`, { mode: 0o600 });
+  writeFileSync(keyFile, `${key}\n`, { mode: 0o600 });
   const sessionId = `session-${randomUUID()}`;
   writeFileSync(join(adapter.root, 'home.json'), JSON.stringify({ sessionId, wsId: 'workspace-offline-test' }));
   writeFileSync(join(adapter.root, 'instance.json'), JSON.stringify({ pid: process.pid, dataDir: adapter.root, beatAt: Date.now() }));
@@ -30,7 +31,15 @@ function createFixture(t) {
   writeFileSync(join(lib, 'identity.js'), 'export function mountedCount() { return 1; }\n');
   writeFileSync(join(lib, 'turns.js'), "export function classifyMessage(message) { return message.source.kind === 'user' ? 'human' : 'context'; }\n");
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  return { root, config, sessionId };
+  const host = {
+    dshHomePath: (...parts) => join(root, ...parts),
+    pluginPackages: { packageOf(name) {
+      if (name === '@ssamurias/dsh-fish') return { dir: adapter.packageDir };
+      if (name === '@deepseek-ai/dsh') return { dir: adapter.hostPackageDir };
+      throw new Error(`未知测试包: ${name}`);
+    } },
+  };
+  return { root, config, stateDir, keyFile, sessionId, host };
 }
 
 async function reservePort() {
@@ -43,7 +52,35 @@ async function reservePort() {
 
 test('入口声明标准插件名称和宿主依赖', () => {
   assert.equal(name, 'dsh-fish-bridge');
-  assert.deepEqual(inject, ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection']);
+  assert.deepEqual(inject, ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages']);
+});
+
+test('初装只注册连接向导，自动Key重载不变，不访问会话或监听聊天端口', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'fish-setup-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const input = { fishRoot: null, publicUrl: null, port: 17323, timeZone: 'Asia/Shanghai' };
+  const routes = new Map();
+  const cleanups = [];
+  const ctx = {
+    dshHomePath: (...parts) => join(root, ...parts),
+    logger: { info() {} },
+    connection: { admit() { return { rejection: 401 }; } },
+    webServer: { register(route) { routes.set(route.path, route); return () => routes.delete(route.path); } },
+    effect(effect) { cleanups.push(effect()); },
+    pluginPackages: { packageOf() { throw new Error('初装不能解析鱼适配器'); } },
+    sessionController: { prompt() { throw new Error('初装不能发送消息'); } },
+  };
+  assert.deepEqual(Config['~standard'].validate(input), { value: input });
+  assert.ok(Config['~standard'].validate({ ...input, extra: true }).issues.length > 0);
+  await apply(ctx, input);
+  assert.equal(routes.size, 3);
+  const keyFile = join(root, 'dsh-fish-bridge/api-key');
+  const original = readFileSync(keyFile, 'utf8');
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  await apply(ctx, input);
+  assert.equal(readFileSync(keyFile, 'utf8'), original);
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  assert.equal(routes.size, 0);
 });
 
 test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常释放，不调用真实prompt', async t => {
@@ -51,7 +88,7 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   fixture.config.port = await reservePort();
   const requestId = randomUUID();
   const rpcId = `fish-desktop-${requestId}`;
-  const file = join(fixture.config.stateDir, 'bridge.sqlite');
+  const file = join(fixture.stateDir, 'bridge.sqlite');
   const store = openStore(file);
   store.insertRequest({ requestId, rpcId, sessionId: fixture.sessionId, textHash: hashText('晚上吃面吗？') });
   store.updateRequest(requestId, { status: 'accepted' });
@@ -73,13 +110,14 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   const routes = new Map();
   let promptCalls = 0;
   const ctx = {
+    ...fixture.host,
     agents: new Map(),
     logger: Object.fromEntries(['info', 'warn', 'error'].map(level => [level, text => logs.push({ level, text })])),
     connection: { admit() { return { rejection: 401 }; } },
     webServer: { register(route) { routes.set(route.path, route); return () => routes.delete(route.path); } },
     sessionQuery: {
-      async readSession(id) { reads.push(id); return { session: { cwd: join(fixture.config.adapter.root, 'home') }, events }; },
-      async readSurface() { return { session: { cwd: join(fixture.config.adapter.root, 'home') }, events: [] }; },
+      async readSession(id) { reads.push(id); return { session: { cwd: join(fixture.config.fishRoot, 'home') }, events }; },
+      async readSurface() { return { session: { cwd: join(fixture.config.fishRoot, 'home') }, events: [] }; },
     },
     sessionController: {
       async prompt() { promptCalls++; throw new Error('启动测试不能调用 prompt'); },
@@ -92,7 +130,7 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   t.after(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
   await apply(ctx, fixture.config);
   assert.deepEqual(reads, [fixture.sessionId]);
-  assert.equal(routes.size, 2);
+  assert.equal(routes.size, 3);
   assert.equal(handlers.has('session/event'), true);
   assert.equal(handlers.has('agent/inbox/claimed'), true);
   assert.equal(handlers.has('dsh-fish/busy'), true);
@@ -103,7 +141,7 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   const headers = { authorization: `Bearer ${key}` };
   const response = await fetch(`${base}/messages/${requestId}`, { headers });
   assert.deepEqual(await response.json(), { requestId, sessionId: fixture.sessionId, status: 'completed', reply: '一起吃面吧。', error: null });
-  const session = { id: fixture.sessionId, header: { cwd: join(fixture.config.adapter.root, 'home') } };
+  const session = { id: fixture.sessionId, header: { cwd: join(fixture.config.fishRoot, 'home') } };
   handlers.get('session/event')(session, { type: 'turn/start', seq: 5, data: { turn: 13 } });
   handlers.get('session/event')(session, { type: 'turn/end', seq: 6, data: { turn: 13, reason: { kind: 'completed' } } });
   const mirrored = await fetch(`${base}/events?after=0&limit=100`, { headers });

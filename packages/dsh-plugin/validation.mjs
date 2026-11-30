@@ -16,7 +16,7 @@ export function hashText(text) {
 
 export function validateKey(key) {
   if (typeof key !== 'string' || !/^fish_[A-Za-z0-9_-]{43}$/.test(key)) {
-    throw new Error('API Key 必须由 generate-key.mjs 生成');
+    throw new Error('API Key 格式无效；请恢复完整凭据文件，不要重建已有运行态');
   }
   return key;
 }

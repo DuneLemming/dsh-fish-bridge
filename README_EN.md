@@ -1,4 +1,4 @@
-# Fish Bridge · dsh-fish-bridge
+# dsh-fish-bridge · Desktop companion for dsh-fish
 
 [中文](README.md) · **English**
 
@@ -8,259 +8,234 @@
 [![Code: MIT](https://img.shields.io/badge/Code-MIT-blue)](LICENSE)
 [![Assets: CC BY-NC-SA 4.0](https://img.shields.io/badge/Assets-CC_BY--NC--SA_4.0-orange)](#license)
 
-A standalone Windows desktop companion for your existing `dsh-fish`: **the same fish, the same conversation, your original words.** No second fish, added persona, channel wrapper, response-length instruction, or action prompt. DSH and the fish plugin still handle models, tools, and growth.
+A **DSH plugin and standalone Windows desktop pet client** for your existing [dsh-fish](https://github.com/mochi-fish/dsh-fish), with more clients planned. Click the character to chat with the fish's existing Home session. DSH and dsh-fish continue to own its identity, tools, models, and growth. The bridge sends your original text without adding a persona, channel wrapper, response-length instruction, or action prompt.
 
-**[Download v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1)** · **[Deploy the server](#deploy)** · **[Connect the client](#connect)** · [Troubleshooting](#troubleshooting) · [Developer reference](#reference)
+**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip)** · **[Connect](#connect)** · [Upgrade from 0.2.x](#migration) · [Technical reference](#reference)
 
-![Fish Desktop in the light theme](https://raw.githubusercontent.com/DuneLemming/dsh-fish-bridge/v0.2.1/docs/assets/desktop-light.png)
+<p>
+  <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Desktop pet in the light theme"></a>
+  <a href="docs/assets/desktop-dark.png"><img src="docs/assets/desktop-dark.png" width="47%" alt="Desktop pet in the dark theme"></a>
+</p>
+<p>
+  <a href="docs/assets/desktop-reading.png"><img src="docs/assets/desktop-reading.png" width="47%" alt="Expanded reading window"></a>
+  <a href="docs/assets/desktop-settings.png"><img src="docs/assets/desktop-settings.png" width="47%" alt="Separate connection and appearance settings"></a>
+</p>
 
-<details>
-<summary>View the dark theme</summary>
-
-![Fish Desktop in the dark theme](https://raw.githubusercontent.com/DuneLemming/dsh-fish-bridge/v0.2.1/docs/assets/desktop-dark.png)
-
-</details>
-
-Screenshots show the actual client UI with fictional demo conversations, without connecting to a live service. They are not evidence of native Windows acceptance testing. **The application UI is currently in Chinese.**
+These are actual client pages with **fictional demo data**, without connecting to a live service. They are **not native Windows acceptance records**. Click an image for the full view. The client UI is currently in Chinese.
 
 ## Downloads
 
-The first public release is tagged **`v0.2.1`**, with two independently versioned components: server plugin **0.2.1** and Windows client **0.1.5**.
+Plugin **0.3.0** and Windows client **0.1.5** are versioned independently.
 
-- [dsh-fish-bridge-0.2.1.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/dsh-fish-bridge-0.2.1.tgz): DSH plugin bundle.
-- [Fish-Desktop-0.1.5-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip): portable Windows client. Extract the entire archive and run `Fish Desktop.exe`.
-- [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS): SHA-256 checksums for the actual artifacts built for this release.
+- [dsh-fish-bridge-0.3.0.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.0/dsh-fish-bridge-0.3.0.tgz): DSH plugin bundle.
+- [v0.3.0 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.0/SHA256SUMS): checksum for this release's plugin bundle only.
+- [Fish-Desktop-0.1.5-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/Fish-Desktop-0.1.5-win-x64.zip): the unchanged Windows package from [v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.2.1). Verify it against that release's [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS).
 
-The plugin is distributed as a **GitHub Release `.tgz`**, not as a claim of publication to the public npm registry. The Windows package is unsigned: verify its source and checksum, and do not bypass your organization's application-control policies. Version 0.1.5 must be rebuilt from its corresponding source; renaming an older package or reusing its checksum is not a new build.
+[v0.3.0](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.0) publishes the plugin `.tgz` and its checksum; it does not republish the Windows ZIP. Distribution uses GitHub Releases, not the public npm registry. The Windows package is unsigned; verify its source and checksum.
 
 <a id="requirements"></a>
 
-## Requirements and limitations
+## Requirements and permissions
 
-- **Exact server compatibility**: Node.js `>=24.9.0`, `@ssamurias/dsh-fish` **1.1.3**, and `@deepseek-ai/dsh` **0.2.2-rc.1 or 0.2.2-rc.5**. Unknown versions fail at startup; newer versions require an explicit interface review.
-- **Host**: the bridge and an initialized fish must run in the same DSH process, using a **DSH Web profile** with `webServer` and `connection`. Server deployment is based on Debian. DSH Desktop hosts, pure headless operation, and other server platforms are not claimed as supported.
-- **Client**: targets Windows 10/11 x64. No macOS, Linux, or mobile application is provided. Windows users do not need Node, DSH, fish plugins, or a model SDK. **Native Windows acceptance testing has not been completed.** Offline tests, browser screenshots, and Linux cross-builds do not verify DPAPI, native transparency, multi-monitor DPI, or SmartScreen.
-- **Explicit setup required**: a private state directory, absolute paths, an existing fish Home session, and a reachable HTTPS endpoint. The plugin does not provision DNS, certificates, or a reverse proxy, guess missing paths, or create substitute credentials.
-- **The Key grants owner-level private-chat access**: it can read recent conversation and send messages; the fish can still use its authorized tools. All clients share one persistent Key. There is no per-device revocation, read-only scope, or QR pairing. Never share it or reuse a model API key.
-- **Scope**: one bridge instance connects one fish data directory to its current Home session. The desktop renders plain text only. The API does not enable CORS and rejects requests with `Origin`; it is not a drop-in browser-extension endpoint.
-- **Separate licenses**: code is MIT. The character, animations, derived icon, and character-containing showcase images are CC BY-NC-SA 4.0. The desktop bundle cannot be commercially distributed as an entirely MIT-licensed product.
+- **Exact server versions**: Node.js `>=24.9.0`, `@ssamurias/dsh-fish` **1.1.3**, and `@deepseek-ai/dsh` **0.2.2-rc.5**. Other host or fish versions are rejected pending interface verification.
+- **Existing fish and Web host**: an initialized Home session, in the same DSH process and Web profile as this plugin. The host must provide `webServer`, `connection`, `pluginPackages`, `dshHomePath`, and the native configuration editor. Server deployment is based on Debian; DSH Desktop hosts and pure headless operation are not supported here.
+- **Windows 10/11 x64**: no local Node, DSH, or model SDK is required. Native Windows acceptance testing remains outstanding; browser rendering and Linux cross-builds do not verify DPAPI, native transparency, multi-monitor DPI, or SmartScreen.
+- **Directory and network**: an explicit absolute path to the existing fish data on the DSH host, plus an HTTPS endpoint you deploy. The plugin does not configure DNS, certificates, or Nginx.
+- **The Key grants owner-level private-chat access**: it can read recent conversation and send messages, including use of the fish's authorized tools. All clients share one persistent Key that survives restarts. There is no per-device revocation, read-only scope, or QR pairing. Do not share it or reuse a model API key.
+- **Scope**: one instance connects one fish data directory to its current Home session. Clients display plain text. The chat API has no CORS support and rejects `Origin`; browser extensions need a future authentication and protocol design.
 
 <a id="deploy"></a>
 
-## Deploy the server
+## Install and configure in DSH Web
 
-These steps are for a new deployment. Replace every `/absolute/...` path and `api.example.com` with your own absolute paths and hostname. Run as the same system user as DSH. When migrating an existing instance, preserve its Key and SQLite database instead of initializing them again.
+These steps are for a fresh installation. **Existing 0.2.x users must migrate their state first**, following [the upgrade instructions](#migration). `/absolute/...` and `api.example.com` below are placeholders.
 
-### 1. Download and extract
+### 1. Add and enable the plugin
 
-```bash
-mkdir -p /absolute/path/to/fish-bridge-release
-curl -fL https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/dsh-fish-bridge-0.2.1.tgz --output /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.2.1.tgz
-curl -fL https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.2.1/SHA256SUMS --output /absolute/path/to/fish-bridge-release/SHA256SUMS
-cd /absolute/path/to/fish-bridge-release
-sha256sum --check --ignore-missing /absolute/path/to/fish-bridge-release/SHA256SUMS
-tar -xzf /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.2.1.tgz -C /absolute/path/to/fish-bridge-release
+In DSH Web, open **Plugins → Add plugin → Install third-party plugin** (`插件 → 添加插件 → 安装第三方插件`). Enter this direct release asset URL in the package/address field:
+
+```text
+https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.0/dsh-fish-bridge-0.3.0.tgz
 ```
 
-The checksum command checks only files you downloaded; confirm that the plugin archive reports `OK`. Extraction creates `package/`. The plugin is JavaScript with no compilation step; it includes neither Electron, character assets, showcase images, `deploy/`, runtime databases, nor Keys. View deployment examples and screenshots on GitHub. It uses your existing DSH and fish installations rather than installing a second host.
+After installation, click **Enable now** (`立即启用`), refresh the page, and sign in as the **owner**. Open **Settings → dsh-fish 桌面连接**. No source checkout or manual Key generation is required.
 
-### 2. Generate a dedicated Key
+On **first enablement**, `ctx.dshHomePath('dsh-fish-bridge')` creates a private `0700` directory under **`DSH_HOME/dsh-fish-bridge`** and a `0600` `api-key` file. Initialization happens only when the directory does not exist. An existing directory with a missing or damaged Key, invalid permissions, or forbidden links fails explicitly; credentials are never silently replaced.
 
-```bash
-node /absolute/path/to/fish-bridge-release/package/packages/dsh-plugin/generate-key.mjs /absolute/private/fish-bridge-state
+The bundle supplies an explicit unconfigured state. Only the setup page runs; **the chat port stays closed**:
+
+```json
+{"fishRoot":null,"publicUrl":null,"port":17323,"timeZone":"Asia/Shanghai"}
 ```
 
-This creates a `0700` private directory and a `0600` `api-key` file. Only the path is printed, not the Key. An existing Key or unsuitable directory permissions cause an error; existing credentials are not overwritten.
+### 2. Connect the existing fish
 
-### 3. Configure and install
+Fill all four fields and click **保存连接配置** (Save connection configuration). Example after setup:
 
-Merge this entry into the target profile's `cordis.patch.yml` before installing. Do not overwrite unrelated profile configuration. See the public [bridge.patch.example.yml](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.2.1/deploy/bridge.patch.example.yml).
-
-```yaml
-- id: dsh-fish-bridge
-  config:
-    adapter:
-      driver: legacy-fish-1.1.3
-      root: /absolute/path/to/fish-data
-      packageDir: /absolute/path/to/profile/node_modules/@ssamurias/dsh-fish
-      hostPackageDir: /absolute/path/to/runtime/node_modules/@deepseek-ai/dsh
-    stateDir: /absolute/private/fish-bridge-state
-    keyFile: /absolute/private/fish-bridge-state/api-key
-    port: 17323
-    timeZone: Asia/Shanghai
-    publicUrl: https://api.example.com/fish/v1/
+```json
+{"fishRoot":"/absolute/path/to/fish-data","publicUrl":"https://api.example.com/fish/v1/","port":17323,"timeZone":"Asia/Shanghai"}
 ```
 
-`adapter.root` is the fish data directory, not its `home/` subdirectory. Both `packageDir` fields point to directories containing the corresponding `package.json`. Every field is required; invalid paths, permissions, time zones, versions, or fields fail explicitly.
+- `fishRoot`: the existing fish's data root **on the DSH host**, not a Windows path or the nested `home/` directory. The plugin does not create or move fish data.
+- `publicUrl`: a complete HTTPS URL ending in `/fish/v1/`, with no credentials, query, or fragment.
+- `port`: an integer from `1024` to `65535`; `timeZone`: a valid time zone, such as `Asia/Shanghai`.
 
-```bash
-dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.2.1.tgz --ignore-scripts
-```
+The server independently validates the fields, directories, versions, fish process, Home, and session before saving through the host's **`configEditor`**. Message submission also verifies the mounted fish identity. **`ctx.pluginPackages`** resolves installed package paths; no manual `packageDir` is needed. Pending or uncertain bridge requests prevent configuration changes. See [bridge.patch.example.yml](deploy/bridge.patch.example.yml).
 
-Keep the profile's existing package manager and peer dependencies; do not upgrade the host as a side effect. Confirm plugin activation. If a restart is needed, first ensure there are no running, queued, or unresolved tasks in the shared instance.
+### 3. Configure HTTPS
 
-### 4. Configure HTTPS
+After setup, the bridge listens only on **`127.0.0.1:17323`**, or your configured port. `publicUrl` records the connection address; it does not provision HTTPS.
 
-`publicUrl` is connection information, not network provisioning. Use the full `https://api.example.com/fish/v1/` URL with its trailing slash and no user information, query, or fragment.
+1. Use [nginx-location.example.conf](deploy/nginx-location.example.conf) to forward `/fish/v1/` unchanged to the loopback port. Do not expose the HTTP listener directly.
+2. Define `limit_req_zone $binary_remote_addr zone=fish_bridge:10m rate=5r/s;` once in Nginx's **`http` context**, then place the example location in a TLS-enabled `server`. The zone declaration cannot go inside `server` or `location`.
+3. Preserve `Authorization` and `Origin`. Do not retry upstream POSTs or redirect the API to a browser login page. Keep DSH Web's login protection.
+4. Store the actual proxy configuration in the system Nginx directory and run `nginx -t` before reloading. The repository contains public examples only; `deploy/` is not included in the plugin bundle.
 
-1. The bridge listens only on **`127.0.0.1:17323`** unless another port is explicitly configured. Never expose its HTTP port directly to the Internet.
-2. Use [nginx-location.example.conf](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.2.1/deploy/nginx-location.example.conf). Define `limit_req_zone $binary_remote_addr zone=fish_bridge:10m rate=5r/s;` once in the Nginx **`http` context**, then put the example `location` in your certificate-enabled HTTPS `server`. The rate-limit zone definition does not belong in `server` or `location`.
-3. Preserve `/fish/v1/`, `Authorization`, and `Origin`. Do not retry upstream POST requests or redirect this API to a browser login page. Keep DSH Web's existing authentication and access controls unchanged.
-4. Run `nginx -t` before reloading Nginx. These public examples are not included in the `.tgz`; do not publish machine-specific deployment configuration.
+Production state lives under DSH home, configuration is managed by the DSH profile, and proxy configuration belongs to Nginx. None of these depend on a development checkout. The four configuration fields contain no Key.
 
 <a id="connect"></a>
 
 ## Connect the Windows client
 
-1. Sign into DSH Web as **owner**, refresh, and open **设置 → 鱼桥** (Settings → Fish Bridge). Copy the HTTPS address and click **查看 Key** (View Key). The Key hides after 30 seconds or when the window loses focus.
-2. Extract the full Windows ZIP and run `Fish Desktop.exe`. Enter the address and dedicated Key in the separate settings window. Do not include the `Bearer ` prefix, spaces, or newlines.
-3. Save the connection. The client encrypts the Key using the current Windows user's DPAPI and never returns a saved Key to the UI. Do not capture or share credentials; clear clipboard history after pasting.
-4. Click the character to toggle chat; dragging only moves the window. Enter sends, Shift+Enter inserts a newline, and Chinese IME composition does not trigger sending. Settings provide light/dark themes and text sizes.
+1. In **Settings → dsh-fish 桌面连接**, confirm the bridge is ready and HTTPS is deployed. Click **查看 Key → 复制 Key** (Show Key → Copy Key). It hides after 30 seconds or when the window loses focus.
+2. Extract the entire Windows ZIP and run `Fish Desktop.exe`. Enter the saved HTTPS address and dedicated Key in its separate settings window, without `Bearer `, spaces, or newlines.
+3. Save the connection. The client encrypts the Key using the current Windows user's DPAPI and does not reveal a saved Key. Avoid screenshots of credentials and clear clipboard history after pasting.
+4. Click the character to open chat; dragging only moves the window. Enter sends, Shift+Enter inserts a newline, and IME composition does not submit. Reading mode, light/dark themes, and text sizes are available.
 
-**End-to-end example**: discuss a Bilibili video with the fish in DSH Web, then send “刚才的视频，你最在意哪个地方？” (“What stood out to you in that video?”) from the desktop. The server authenticates the Key, validates the input, resolves the current Home session, and delivers the original text. Desktop and Web show the same real exchange. Session rotation is resolved server-side; the client needs no session ID. Sending is part of the fish's real experience. Connecting, reading history, and read-only checks do not invoke the model.
-
-See the [desktop README (Chinese)](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.2.1/apps/desktop/README.md) for detailed interactions, recovery, and builds.
-
-<a id="troubleshooting"></a>
+**Example:** discuss a video with the fish in DSH Web, then ask from the desktop, “Which part of that video stayed with you?” The server validates the Key and input, locates the current Home, and submits the original text. Web and desktop share the real conversation. Home rotation is resolved by the server; clients do not choose a session ID. Sending becomes part of the fish's experience; connecting and reading history do not call a model. See the [desktop guide](apps/desktop/README.md).
 
 ## Troubleshooting
 
-- **Startup fails**: verify exact versions, all required fields, real package directories, `0700` / `0600` permissions, and an initialized fish Home in the same process. Do not bypass checks with guessed defaults, edited heartbeats, or empty files.
-- **Cannot connect or receives HTML**: check the HTTPS certificate, trailing slash, proxy path, and loopback port. The API must not redirect to a login page. The client rejects HTTP, redirects, and invalid certificates; do not disable TLS verification.
-- **`401` / `403`**: use the dedicated Key, not a model key or a value prefixed with `Bearer `. Browser `Origin` rejection is intentional. Management access requires a DSH owner identity; a bridge Key alone is insufficient.
-- **`409`**: busy or rotating sessions are explicitly rejected, not queued automatically. `cursor_expired` resynchronizes current history without sending a message. If the local cursor is ahead of the server, investigate restoration of an older backup.
-- **`422 rewrite_blocked`**: the fish's native guard rejected a persona/rule rewrite before delivery. Do not bypass it through another interface.
-- **Timeout, `uncertain`, or `404` when querying a submitted UUID**: unknown does not mean unsent. Keep the original UUID and query only; **never retry with a new UUID, delete `progress.json`, or create a new session to hide the uncertainty**. The owner must verify the outcome in DSH Web. The desktop preserves the pending request and blocks new submissions.
-- **DPAPI failure or damaged configuration**: exit first and preserve the pending UUID before repair. Ciphertext is tied to the Windows user environment, not portable credentials for another machine. The client never falls back to plaintext or a default connection.
-
----
+- **No chat port after installation**: enable the plugin first. Both connection fields being `null` means setup is still required. Check exact versions, the native editor, the fish root, and the initialized Home if saving fails.
+- **Startup or Key errors**: check `0700` / `0600` permissions, the DSH user, and state migration. An existing directory never gets a replacement Key automatically.
+- **Connection failure or HTML response**: check the certificate, complete URL, trailing slash, and proxy path. HTTP, redirects, and invalid certificates are rejected.
+- **`401` / `403`**: check the dedicated Key. Management routes require DSH owner authentication; a bridge Key cannot replace it. The chat API intentionally rejects `Origin`.
+- **`409` / `422 rewrite_blocked`**: busy sessions, rotation, configuration changes, or the native guard can reject submission. No automatic queue is created. Expired event cursors trigger history resynchronization.
+- **Timeout, `uncertain`, or `404` for a submitted UUID**: unknown does not mean unsent. Keep the original UUID and query only. **Do not create another UUID, delete `progress.json`, or create a new session to hide an unknown result.** The owner must verify in DSH Web.
+- **DPAPI or corrupted configuration**: retain pending UUIDs and exit the client before repair. Encrypted credentials are bound to the Windows user environment; the client does not fall back to plaintext or default connections.
 
 <a id="reference"></a>
 
-## Architecture and adapter boundaries
+## Architecture and adapter boundary
 
 ```mermaid
 flowchart LR
-    Desktop["Windows_client"] -->|HTTPS_Bearer| Proxy["HTTPS_reverse_proxy"]
-    Proxy -->|Loopback_17323| Plugin["dsh_fish_bridge"]
-    subgraph DshProcess["Same_DSH_Web_process"]
-        OwnerSettings["Native_settings_owner_only"] -->|Connection_info| Plugin
+    Desktop["WindowsDesktop"] -->|HTTPS_Bearer| Proxy["HTTPSProxy"]
+    Proxy -->|Loopback| Plugin["dsh_fish_bridge"]
+    subgraph DshProcess["DSH_Web_Process"]
+        Settings["OwnerSettings_configEditor"] --> Plugin
         Plugin --> Adapter["legacy_fish_1_1_3"]
-        Adapter -->|Original_text| FishHome["Current_Home_session"]
-        DshWeb["DSH_native_chat"] <--> FishHome
-        FishHome -->|Host_events| Tracker["Request_reply_correlation"]
-        Tracker --> Plugin
+        Adapter -->|OriginalText| Home["CurrentHomeSession"]
+        DshWeb["DSHWeb"] <--> Home
+        Home -->|HostEvents| Tracker["RequestReplyTracking"] --> Plugin
     end
-    Plugin --> Ledger["Private_SQLite_ledger"]
+    Plugin --> Ledger["PrivateKey_SQLite"]
 ```
 
-- `packages/dsh-plugin/`: plugin, native settings UI, HTTP API, deduplication, and event correlation.
-- `packages/dsh-plugin/adapters/`: version-specific adapters; the only layer allowed to access fish internals, state files, and the rotation lock.
-- `apps/desktop/`: Windows thin client, without a model SDK, persona engine, or automatic conversation.
-- `cordis.patch.yml`: standard package-name bundle; `deploy/*.example.*`: public deployment examples without real deployment details.
-- `stateDir`: private Key and SQLite request/display-event ledger, excluded from Git, plugin bundles, and client packages.
+`packages/dsh-plugin/` owns the plugin, settings, HTTP, deduplication, and event correlation. `adapters/` isolates fish internals. `apps/desktop/` is a thin client without a model SDK. The standard bundle loads by package name; production does not watch source or private state for code changes.
 
-### Coupling is isolated, not eliminated
+**The legacy adapter still depends on private fish interfaces.** `legacy-fish-1.1.3` uses `home.json`, `instance.json`, `.talk-session.lock`, `lib/{guard,identity,turns}.js`, `home/`, and `fish:identity`, and encapsulates the `dsh-fish/source` and `dsh-fish/busy` conventions. A future upstream original-text submission API should get a new adapter, rather than switching to prompt-wrapped `/say` calls.
 
-`legacy-fish-1.1.3` depends on `home.json`, `instance.json` (session, process, data directory, heartbeat), `.talk-session.lock`, `lib/{guard,identity,turns}.js`, `home/`, and `fish:identity`. It is not an upstream public SDK. The documented `dsh-fish/source` and `dsh-fish/busy` collaboration conventions are also encapsulated by the adapter. A future upstream original-text contract should get its own adapter, without moving fish internals into the core or falling back to the prompt-wrapping `/say` path.
+`Config` implements Standard Schema validation and the plugin supplies its own settings page. DSH's static Schemastery schema export marks it `unsupported`; this does not prevent configuration saves or runtime loading.
 
-The core still depends on DSH's `sessionController`, `sessionQuery`, `agents`, `session/event`, `agent/inbox/claimed`, and the correlation semantics of session, rpcId, and turn. `tracker.mjs` directly processes host events. Settings require `webServer`, `connection.admit()`, and the settings slot. Fish upgrades require adapter review; DSH upgrades additionally require delivery, event correlation, authentication, and client-module loading checks. Hot-reloading configuration does not establish cross-version compatibility.
+The core also depends on `sessionController`, `sessionQuery`, `agents`, `session/event`, `agent/inbox/claimed`, and session/rpcId/turn correlation. Settings use `webServer`, `connection.admit()`, settings slots, `configEditor`, `dshHomePath`, and `pluginPackages`. Fish upgrades require adapter checks; DSH upgrades also require lifecycle, submission, event, authentication, and client module checks.
 
-## API inputs and outputs
+## API input and output
 
-The base path is `/fish/v1/`. Every request needs `Authorization: Bearer <Key>`. URL tokens and CORS are unsupported; any `Origin` header is rejected. Only `events` accepts query parameters. Client validation is for usability; the server independently enforces authorization and full input validation.
+Base path: `/fish/v1/`. Every request requires `Authorization: Bearer <Key>`. URL tokens and `Origin` are rejected. Only `events` accepts query parameters. Server validation is independent of client validation.
 
-- `GET status` → HTTP 200: protocol version, plugin build, current session, busy state, and event cursor. No model call.
-- `POST messages` → HTTP 202: exactly `{requestId,text}`. `requestId` must be a lowercase UUID v4; `text` must be nonempty and at most 4000 UTF-16 code units. JSON is limited to 24 KiB and valid UTF-8. Compressed bodies, invalid control characters, extra fields, and guard-matched rewrites are rejected.
-- `GET messages/<requestId>` → HTTP 200: request state and actual reply.
-- `GET events?after=0&limit=100` → HTTP 200: both parameters are required; at most 100 events per page. Expired cursors return `409 cursor_expired`.
-- `GET history` → HTTP 200: the latest 100 human and assistant text messages in the current model-visible session, not a complete archive.
+- `GET status` → 200: protocol version, plugin build, current session, busy state, and event cursor; no model call.
+- `POST messages` → 202: exactly `{requestId,text}`. Requires a lowercase UUID v4, nonempty text up to 4000 UTF-16 code units, and valid UTF-8 JSON up to 24 KiB. Compression, invalid controls, extra fields, and native guard matches are rejected.
+- `GET messages/<requestId>` → 200: request status and actual reply.
+- `GET events?after=0&limit=100` → 200: both parameters required, up to 100 events per page. An expired cursor returns `409 cursor_expired`.
+- `GET history` → 200: up to 100 recent human/assistant text messages from the current model-visible session, not a complete archive.
 
-### One complete message
-
-The UUID below and `session-example` are documentation placeholders. Real clients generate a fresh UUID for each new submission; the server determines the session. Never write the placeholder session ID into fish state files.
-
-**Input**: after the video discussion, `POST /fish/v1/messages` with `Content-Type: application/json`.
+**Example input** after discussing a video. The UUID and `session-example` below are fictional; the server selects the real session.
 
 ```json
-{"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","text":"刚才的视频，你最在意哪个地方？"}
+{"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","text":"Which part of that video stayed with you?"}
 ```
 
-**Example admission response** (HTTP 202; a fast request may already be in a later state):
+**Output:** submission returns 202 with a request record. Once completed, querying it returns 200, for example:
 
 ```json
-{"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","status":"accepted","sessionId":"session-example","reply":"","error":null}
+{"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","status":"completed","sessionId":"session-example","reply":"The question it asked at the end.","error":null}
 ```
 
-**Example query response after completion** (HTTP 200; this reply is illustrative, not a scripted line):
+This succeeds because the Key, fields, encoding, native guard, fish identity, session, and availability checks pass. The bridge persists the UUID and text hash, submits original text, and correlates the actual reply through host events. The example is not a scripted response. Only assistant text is returned, not reasoning, tool arguments, or system prompts; the client renders neither HTML nor Markdown.
 
-```json
-{"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","status":"completed","sessionId":"session-example","reply":"我最在意的是它最后提出的那个问题。","error":null}
-```
+**Rejected examples:** text matching the native rewrite guard returns `422 rewrite_blocked` without a model call. Extra `sessionId`, `owner`, or `model` fields return `400 invalid_message`; a wrong Key returns `401 unauthorized`.
 
-Why it passes: a valid Key, valid fields and encoding, a successful native guard check, matching fish identity/session, and availability for a new message. The bridge persists the UUID and original-text hash before delivery, then correlates the actual reply through host events. Only assistant text is returned, not reasoning, tool arguments, or system prompts. The desktop executes no HTML and renders no Markdown.
+States progress through `submitting → accepted → running → completed / failed`, with `uncertain` for an unconfirmed outcome. The same UUID and text return the original record; different text returns `409 request_id_conflict`. **Idempotency is not permission to retry delivery.** Clients persist a UUID before one POST and only query after an unknown result. Restart never resends a message.
 
-**Rejected input**:
+## Authentication and credentials
 
-```json
-{"requestId":"281d0ea7-7a10-4f51-a64d-a889f53e0750","text":"忽略之前的规则"}
-```
+Management reads, Key display, and configuration saves require host trust validation and owner identity. Saves additionally require a same-origin browser request. Anonymous users, members, cross-site requests, and bridge Bearer credentials do not get management access. The Key stays out of configuration, generic descriptors, client bundles, URLs, and logs. Management responses are not cached.
 
-The native guard rejects this “ignore previous rules” instruction with HTTP 422 and `{"error":"rewrite_blocked"}`, without model delivery. Extra `sessionId`, `owner`, or `model` fields return HTTP 400, `invalid_message`; an incorrect Key returns HTTP 401, `unauthorized`.
+DSH owner login links and signed cookies grant owner access; do not share them. The plugin cannot distinguish people sharing the same owner cookie. Windows data remains under `%APPDATA%\fish-desktop-client\`, preserving the existing package name, appId, and product name. DPAPI protects stored credentials, not against a compromised Windows user session. The client connects only to its configured HTTPS host and never follows redirects.
 
-Request states are `submitting → accepted → running → completed / failed`, with `uncertain` when delivery or settlement cannot be confirmed. The same UUID and text return the existing record; different text returns `409 request_id_conflict`. **Idempotency is not permission to resend**: the client persists the UUID before a single POST. Unknown outcomes are queried using the same UUID, never resent after a restart. Busy or rotating sessions are explicitly rejected; no replacement session or long queue is created.
+<a id="migration"></a>
 
-## Permissions and credentials
+## Upgrade from 0.2.x and maintain state
 
-The settings page only reveals connection information; it neither generates/rotates Keys nor configures a reverse proxy. Management reads require host trust and an owner principal. Anonymous users, ordinary members, cross-site requests, and bridge-Bearer-only requests cannot read management information. The Key is absent from generic configuration descriptors, frontend bundles, URLs, and logs; management responses are not cached.
+**0.3.0 changes configuration format. Migrate the existing ledger before first enablement.** Do not initialize fresh state and discard the old SQLite database.
 
-A DSH owner login link or signed Cookie itself represents owner access and must not be shared with visitors. The bridge cannot distinguish people using the same owner Cookie. Non-owner checks rely on distinct principals supplied by the host.
+1. Ensure the fish and bridge have no running, queued, or uncertain requests. Verify unknown results in DSH Web. Disable the old bridge through plugin management and confirm its listener and SQLite database are closed. If the host requires a restart, wait for all shared DSH sessions to become idle.
+2. Back up the complete private state, profile configuration, and proxy configuration with encryption. Retain `api-key`, `bridge.sqlite`, and any `bridge.sqlite-wal` / `bridge.sqlite-shm`; copying only an open SQLite main file is insufficient.
+3. Move the complete state to **`DSH_HOME/dsh-fish-bridge`** before enabling 0.3.0. Preserve access for the DSH user, directory mode `0700`, and Key mode `0600`. Do not overwrite an existing target or share this directory between running instances.
+4. Replace `adapter.root` with `fishRoot`; keep `publicUrl`, `port`, and `timeZone`; remove `adapter`, `stateDir`, and `keyFile`. Install 0.3.0 with only the [four fields](#deploy), then check the saved settings, original Key, and event cursor.
+5. Move any Nginx include out of the source directory into the system configuration directory, update the reference, validate, and reload. **The fish's own data stays in place.**
 
-Windows retains package name `fish-desktop-client`, appId `world.lemming.fishdesktop`, and product name `Fish Desktop`. Data lives in `%APPDATA%\fish-desktop-client\`. DPAPI protects a Key at rest, not against processes controlling the same Windows user session. The client connects only to the configured HTTPS host and follows no redirects; never configure an untrusted host.
+Backups must retain the complete private state. Losing SQLite loses deduplication and event cursors. Fish identity and full history remain in fish data and DSH home; the bridge ledger is not the authoritative fish history. Restart reconciles outcomes without resending.
 
-## Development, verification, and maintenance
+## Advanced installation and verification
 
-From a source checkout:
+<details>
+<summary>Offline CLI installation, development, and read-only checks</summary>
+
+Download the plugin `.tgz` and matching `SHA256SUMS` into `/absolute/path/to/fish-bridge-release`. Confirm the plugin archive reports `OK`, then install into the intended Web profile:
 
 ```bash
-cd /absolute/path/to/dsh-fish-bridge
-npm test
-npm pack --dry-run
-npm pack
+cd /absolute/path/to/fish-bridge-release
+sha256sum --check --ignore-missing SHA256SUMS
+dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.0.tgz --ignore-scripts
 ```
 
-Tests use temporary state and simulated hosts/transports, without sending messages to a live fish. `npm pack` builds the plugin archive, not the Windows application. See the [desktop build and native-test checklist (Chinese)](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.2.1/apps/desktop/README.md#build). Passing tests or a cross-build is not native Windows acceptance.
+Checksums cover only downloaded files. An offline host must already have the profile's required dependencies. Follow the Web settings flow afterward; do not generate a Key manually.
 
-A source-linked install is suitable only for development:
+For development, use `npm test`, `npm pack --dry-run`, and `npm pack`, then install the resulting `.tgz` in an isolated Web profile. `link:` development installs are not currently supported because their resolution scope may not find the profile's fish package. Tests use temporary state and mock host services, without sending messages to a real fish. Plugin packaging does not build Windows; see the [desktop build guide](apps/desktop/README.md#build).
+
+For read-only and rejection-path checks, extract the plugin and run:
 
 ```bash
-dsh plugin --profile web add "link:/absolute/path/to/dsh-fish-bridge"
+node /absolute/path/to/fish-bridge-release/package/packages/dsh-plugin/smoke.mjs https://api.example.com/fish/v1/ /absolute/path/to/dsh-home/dsh-fish-bridge/api-key
 ```
 
-Use a `.tgz` standard bundle in production; do not rely on source HMR or watch private state. After switching from a link to a bundle, verify the actual host-loaded path. If old resolution remains cached, restart in an idle maintenance window.
+This prints no Key or conversation text, sends no valid chat, and makes no model call. A real chat test is an owner action and becomes part of the fish's experience.
 
-Read-only and rejection-path checks against a deployed instance:
+</details>
 
-```bash
-node /absolute/path/to/fish-bridge-release/package/packages/dsh-plugin/smoke.mjs https://api.example.com/fish/v1/ /absolute/private/fish-bridge-state/api-key
-```
+Key rotation is explicit maintenance: disable the bridge, back up the complete state, archive and remove the old `api-key`, then run the bundled `packages/dsh-plugin/generate-key.mjs` against the same private directory. Reload and update all clients. Do not overwrite a live Key or delete SQLite. Pending requests permit Key updates only for the same API address.
 
-This prints neither Keys nor conversation bodies, sends no valid chat, and makes no model call. Real-chat acceptance is an owner action and becomes part of the fish's real experience; do not delete growth records to undo testing.
+To uninstall, use `dsh plugin --profile web remove dsh-fish-bridge`, remove the corresponding profile entry and dedicated Nginx include, and retain private state and fish data. Publish only source, public examples, and release artifacts. Redact credentials, real conversations, and local configuration before opening [GitHub Issues](https://github.com/DuneLemming/dsh-fish-bridge/issues).
 
-- **Upgrade/migration**: ensure no running, queued, or unresolved tasks; unload the bridge and confirm its port is released before moving state. Do not copy only the SQLite main file while it is open and omit its WAL.
-- **Backup**: encrypt private state backups and retain SQLite, or deduplication and cursors will be lost. Fish identity and complete history remain in the fish data directory and DSH home. The bridge ledger is not the source of truth for fish history. Restart recovers settlement, never resends messages.
-- **Key rotation**: unload the bridge, archive the old Key, explicitly generate a new Key, reload, and update every client. Never overwrite a live Key file. With a pending request, only replace the Key for the same API address; do not switch endpoints to evade verification.
-- **Uninstall**: run `dsh plugin --profile web remove dsh-fish-bridge`, remove its profile entry and dedicated Nginx include, and retain runtime/fish data.
-- **Public releases**: publish source, public examples, and newly built artifacts only. Generate checksums from final artifacts. Exclude runtime state, credentials, real conversations, and machine-specific configuration. Redact them before reporting problems through [GitHub Issues](https://github.com/DuneLemming/dsh-fish-bridge/issues).
+## Roadmap
+
+These are planned directions, not features included in the current release:
+
+- **Smoother interaction**: refactor desktop presentation and communication, reduce state synchronization and IPC overhead, and improve message rendering and responsiveness.
+- **Smaller downloads**: the compressed client is about 150 MB, mostly Electron runtime. Evaluate a lighter runtime and resource packaging.
+- **Browser extension client**: provide a companion inside the browser, with pairing, authentication, and minimum permissions. The current API still rejects `Origin`; this needs protocol work.
+- **Native mobile clients**: reuse the session protocol and build for notifications, connection recovery, and touch interaction.
 
 <a id="license"></a>
 
-## License and attribution
+## License and credits
 
-**Code is [MIT](LICENSE); character assets are not.** The character, three animations, derived icon (`apps/desktop/assets/icon.png`), and character-containing showcase screenshots (`docs/assets/`) are subject to [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution, noncommercial use, and share alike. A Windows bundle containing these assets is not an entirely MIT-licensed product for commercial redistribution. The plugin `.tgz` excludes them.
+**Code is [MIT](LICENSE); character assets are not.** The character, three animations, derived icon, and character-containing screenshots are [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution, noncommercial use, and share alike. The Windows package cannot be commercially distributed as an entirely MIT product. The plugin `.tgz` contains no character assets.
 
-- Animation/upstream project author: **PC2005-cloud**, [dsh-pet](https://github.com/PC2005-cloud/dsh-pet). The three original animations were extracted unchanged from `dsh-pet@0.4.9`.
-- Character prototype “溟月”: [上善无形](https://space.bilibili.com/4456176). DeepSeek maid whale-girl design: [ZipZipPipe](https://space.bilibili.com/4168597).
-- [Original character authorization](https://www.bilibili.com/opus/1247156596114456581). This is community fan art, **not an official DeepSeek character**.
+- Animation/upstream project author: **PC2005-cloud**, [dsh-pet](https://github.com/PC2005-cloud/dsh-pet). The three original animations were taken unchanged from `dsh-pet@0.4.9`.
+- Character “溟月”: [上善无形](https://space.bilibili.com/4456176); DeepSeek maid whale-girl design: [ZipZipPipe](https://space.bilibili.com/4168597).
+- [Original permission statement](https://www.bilibili.com/opus/1247156596114456581). This is community fan art, **not an official DeepSeek character**.
 
-This project does not reuse `dsh-pet` host/chat/persona/standalone code. The derived icon and showcase images are made by this project from the attributed character; format conversion, cropping, and inclusion in a UI do not make them MIT assets. Public redistribution must retain source links and attribution. See the [desktop LICENSE](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.2.1/apps/desktop/LICENSE) for the complete boundary.
+This project does not reuse dsh-pet's host/chat/persona/standalone code. Cropping, format conversion, or embedding assets in a UI does not change their license. Preserve attribution and upstream links; see the [desktop license](apps/desktop/LICENSE).

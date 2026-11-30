@@ -12,7 +12,7 @@ export function validateCompatibility(config) {
   }
   const fishVersion = JSON.parse(readFileSync(join(config.packageDir, 'package.json'), 'utf8')).version;
   const hostVersion = JSON.parse(readFileSync(join(config.hostPackageDir, 'package.json'), 'utf8')).version;
-  if (fishVersion !== '1.1.3' || !['0.2.2-rc.1', '0.2.2-rc.5'].includes(hostVersion)) {
+  if (fishVersion !== '1.1.3' || hostVersion !== '0.2.2-rc.5') {
     throw new Error('宿主或鱼插件版本变化，必须重新核对接口');
   }
   return { fishVersion, hostVersion };

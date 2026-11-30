@@ -4,6 +4,7 @@ import { describeRequest } from './store.mjs';
 
 export function createBridge(ctx, config, adapter, store, tracker) {
   let submitting = false;
+  let configuring = false;
   let fault = null;
   let lastSessionId = null;
 
@@ -47,7 +48,7 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     const home = requireHome();
     expireRequests();
     const busy = adapter.getBusy(home.sessionId);
-    return { version: 1, build: '0.2.1', sessionId: home.sessionId,
+    return { version: 1, build: '0.3.0', sessionId: home.sessionId,
       busy: submitting || store.hasActive() || busy, cursor: store.getCursor() };
   }
 
@@ -67,6 +68,7 @@ export function createBridge(ctx, config, adapter, store, tracker) {
   }
 
   async function submitMessage(body) {
+    if (configuring) failRequest(409, 'configuration_busy');
     validateMessage(body);
     adapter.validateText(body.text);
     requireHome();
@@ -118,7 +120,14 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     return describeRequest(record);
   }
 
-  return { requireHome, recordFailure, observeEvent, getStatus, getHistory, submitMessage, getRequest,
+  function beginConfiguration() {
+    if (configuring) failRequest(409, 'configuration_busy');
+    if (submitting || store.listUnsettled().length > 0) failRequest(409, 'pending_requests');
+    configuring = true;
+    return () => { configuring = false; };
+  }
+
+  return { requireHome, recordFailure, observeEvent, getStatus, getHistory, submitMessage, getRequest, beginConfiguration,
     getBusy: sessionId => {
       expireRequests();
       return sessionId === lastSessionId && (submitting || store.hasActive());

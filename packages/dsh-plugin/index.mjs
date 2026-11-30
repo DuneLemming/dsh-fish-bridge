@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import { loadConfig } from './config.mjs';
+import { loadConfig, validateSetup } from './config.mjs';
+import { initializeState } from './bootstrap.mjs';
 import { loadFishAdapter } from './adapters/legacy-fish-1.1.3.mjs';
 import { openStore } from './store.mjs';
 import { createTracker } from './tracker.mjs';
@@ -9,15 +10,35 @@ import { registerSettings } from './settings.mjs';
 
 export { loadConfig } from './config.mjs';
 export const name = 'dsh-fish-bridge';
-export const inject = ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection'];
+export const inject = ['sessionController', 'sessionQuery', 'agents', 'webServer', 'connection', 'pluginPackages'];
+export const Config = {
+  '~standard': {
+    version: 1,
+    vendor: 'dsh-fish-bridge',
+    validate(input) {
+      try { return { value: validateSetup(input) }; }
+      catch (error) { return { issues: [{ message: error.message }] }; }
+    },
+  },
+};
 
 export async function apply(ctx, input) {
-  const config = loadConfig(input);
+  const config = loadConfig(input, ctx);
+  const state = initializeState(ctx);
+  if (config === null) {
+    registerSettings(ctx, { input, state, ready: false, canConfigure: () => true, beginConfiguration: () => () => {} });
+    ctx.logger.info('fish-bridge 0.3.0: 等待在 DSH 设置中完成桌面连接配置，未启动聊天端口');
+    return;
+  }
   const adapter = await loadFishAdapter(ctx, config.adapter);
-  const store = openStore(join(config.stateDir, 'bridge.sqlite'));
+  await startBridge(ctx, input, config, state, adapter);
+}
+
+export async function startBridge(ctx, input, config, state, adapter) {
+  const store = openStore(join(state.stateDir, 'bridge.sqlite'));
   const tracker = createTracker(store);
   const bridge = createBridge(ctx, { timeZone: config.timeZone }, adapter, store, tracker);
-  const server = createHttpServer(bridge, store, config.key, ctx.logger);
+  const server = createHttpServer(bridge, store, state.key, ctx.logger);
   let disposed = false;
   ctx.effect(() => async () => {
     disposed = true;
@@ -45,11 +66,12 @@ export async function apply(ctx, input) {
     }
   });
   adapter.registerBusy(bridge.getBusy);
-  registerSettings(ctx, config);
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(config.port, '127.0.0.1', resolve);
   });
   server.on('error', bridge.recordFailure);
-  ctx.logger.info(`fish-bridge 0.2.1: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
+  registerSettings(ctx, { input, state, ready: true,
+    canConfigure: () => !disposed && store.listUnsettled().length === 0, beginConfiguration: bridge.beginConfiguration });
+  ctx.logger.info(`fish-bridge 0.3.0: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
 }

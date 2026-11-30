@@ -1,6 +1,6 @@
 {
   "name": "dsh-fish-bridge",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/DuneLemming/dsh-fish-bridge.git"
@@ -9,7 +9,7 @@
   "bugs": {
     "url": "https://github.com/DuneLemming/dsh-fish-bridge/issues"
   },
-  "description": "为同一条大肥鱼提供桌面及多端原文对话入口",
+  "description": "为 dsh-fish 提供桌面宠物互动与多端连接的 DSH 插件 / Desktop pet companion and client bridge for dsh-fish",
   "type": "module",
   "license": "MIT",
   "main": "./packages/dsh-plugin/index.mjs",
@@ -36,7 +36,7 @@
   },
   "engines": {
     "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.1 || 0.2.2-rc.5"
+    "dsh": "0.2.2-rc.5"
   },
   "keywords": ["dsh-plugin", "dsh-fish", "desktop", "bridge"],
   "dsh": {
@@ -45,7 +45,7 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@deepseek-ai/dsh": "0.2.2-rc.1 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh": "0.2.2-rc.5",
     "@ssamurias/dsh-fish": "1.1.3"
   }
 }

@@ -26,7 +26,7 @@ await checkResponse('status', 'GET', null, undefined, 401);
 await checkResponse('status', 'GET', 'Bearer fish_invalid', undefined, 401);
 const status = await checkResponse('status', 'GET', `Bearer ${key}`, undefined, 200);
 assert.equal(status.version, 1);
-assert.equal(status.build, '0.2.1');
+assert.equal(status.build, '0.3.0');
 console.log(`当前主会话: ${status.sessionId}; busy=${status.busy}`);
 const history = await checkResponse('history', 'GET', `Bearer ${key}`, undefined, 200);
 assert.equal(history.sessionId, status.sessionId);

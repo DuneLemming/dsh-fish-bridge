@@ -14,7 +14,7 @@ test('根包提供标准bundle和同名客户端入口，分发清单排除运�
   assert.equal(pkg.exports['./client'], './packages/dsh-plugin/client.js');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(pkg.dsh.client.platform, 'web');
-  assert.equal(pkg.engines.dsh, '0.2.2-rc.1 || 0.2.2-rc.5');
+  assert.equal(pkg.engines.dsh, '0.2.2-rc.5');
   assert.ok(pkg.keywords.includes('dsh-plugin'));
   assert.deepEqual(pkg.dependencies, {});
   for (const script of ['preinstall', 'install', 'postinstall', 'prepare']) assert.equal(pkg.scripts[script], undefined);

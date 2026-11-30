@@ -11,7 +11,7 @@ function createFixture(t) {
   for (const path of Object.values(config)) mkdirSync(path);
   mkdirSync(join(config.packageDir, 'lib'));
   writeFileSync(join(config.packageDir, 'package.json'), JSON.stringify({ type: 'module', version: '1.1.3' }));
-  writeFileSync(join(config.hostPackageDir, 'package.json'), JSON.stringify({ version: '0.2.2-rc.1' }));
+  writeFileSync(join(config.hostPackageDir, 'package.json'), JSON.stringify({ version: '0.2.2-rc.5' }));
   writeFileSync(join(config.packageDir, 'lib/guard.js'), "export function looksLikeRewriting(text) { return { hit: text === '假鱼拒绝身份改写' }; }\n");
   writeFileSync(join(config.packageDir, 'lib/identity.js'), 'export function mountedCount(agent) { return agent.mounted; }\n');
   writeFileSync(join(config.packageDir, 'lib/turns.js'), "export function classifyMessage(message) { return message.classification; }\n");
@@ -51,17 +51,14 @@ test('legacy adapter 缺少约定导出立即失败，不采用替代函数', ()
   }
 });
 
-test('validateCompatibility 只接受鱼 1.1.3 和两个已核对宿主版本', t => {
+test('validateCompatibility 只接受鱼 1.1.3 和宿主 rc.5', t => {
   const config = createFixture(t);
-  for (const hostVersion of ['0.2.2-rc.1', '0.2.2-rc.5']) {
-    writeFileSync(join(config.hostPackageDir, 'package.json'), JSON.stringify({ version: hostVersion }));
-    assert.deepEqual(validateCompatibility(config), { fishVersion: '1.1.3', hostVersion });
-  }
-  for (const version of ['0.2.2-rc.4', '0.2.2-rc.6', '0.2.2', '', null, undefined]) {
+  assert.deepEqual(validateCompatibility(config), { fishVersion: '1.1.3', hostVersion: '0.2.2-rc.5' });
+  for (const version of ['0.2.2-rc.1', '0.2.2-rc.4', '0.2.2-rc.6', '0.2.2', '', null, undefined]) {
     writeFileSync(join(config.hostPackageDir, 'package.json'), JSON.stringify({ version }));
     assert.throws(() => validateCompatibility(config), /版本变化/);
   }
-  writeFileSync(join(config.hostPackageDir, 'package.json'), JSON.stringify({ version: '0.2.2-rc.1' }));
+  writeFileSync(join(config.hostPackageDir, 'package.json'), JSON.stringify({ version: '0.2.2-rc.5' }));
   for (const version of ['1.1.2', '1.1.4', '1.2.0', '', null, undefined]) {
     writeFileSync(join(config.packageDir, 'package.json'), JSON.stringify({ version }));
     assert.throws(() => validateCompatibility(config), /版本变化/);
