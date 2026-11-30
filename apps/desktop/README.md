@@ -1,18 +1,18 @@
 # Fish Desktop · Windows 薄客户端
 
-[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/desktop-v0.1.6/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.1.6)
+[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.2/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.2)
 
 通过 dsh-fish-bridge 连接已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish)，以桌面宠物形象显示真实会话、工作状态与本地透明动画。没有模型 SDK、提示词、人设引擎、预设台词、自动对话、语音或本地监听端口。单击形象展开聊天，拖动只移动窗口，这些操作不产生模型请求。
 
-当前源码为 **0.1.7-preview.1**，配合桥接 **0.3.2-preview.1** 新增形象工具和“在琢磨事情”动画。安装与白名单说明见[形象工具预览指南](../../docs/appearance.md)；下方 0.1.6 仍为已发布稳定版，不包含新形象工具。
+客户端 **0.1.7** 配合桥接 **0.3.2** 提供形象工具和“在琢磨事情”动画。安装与白名单说明见[形象工具指南](../../docs/appearance.md)。
 
 ## 下载与要求
 
-- 客户端 **0.1.6**，桌面独立版本 Tag 为 [desktop-v0.1.6](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.1.6)，配合插件 **0.3.1** 使用；本次不升级或重新发布插件包。
-- 下载 [Fish-Desktop-0.1.6-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/Fish-Desktop-0.1.6-win-x64.zip)，使用同一 Tag 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.1.6/SHA256SUMS) 校验。此 Release 仅包含 Windows ZIP 与校验和。
+- 客户端 **0.1.7**，与桥接共同发布的 Tag 为 [v0.3.2](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.2)，配合插件 **0.3.2** 使用；本次同时提供桥接安装包与桌面包。
+- 下载 [Fish-Desktop-0.1.7-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/Fish-Desktop-0.1.7-win-x64.zip)，使用同一 Tag 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.2/SHA256SUMS) 校验。此 Release 同时包含桥接 TGZ、Windows ZIP 与统一校验和。
 - 面向 **Windows 10/11 x64**，UI 当前为中文；不提供 macOS、Linux 或移动端。桌面无需安装 Node、DSH、鱼插件或模型 SDK。
-- 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.1/README.md#requirements)。
-- 包未签名；**界面预览已由用户验收，完整 Windows 实机验收仍待完成**。预览、离线测试与 Linux 跨平台构建不代表完整安全、DPAPI、原生透明度、多屏 DPI 或 SmartScreen 已验证。核对可信来源，不建议绕过企业应用控制策略。
+- 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.2/README.md#requirements)。
+- 包未签名；**本次由维护者明确跳过预览验收，完整 Windows 实机验收仍待完成**。预览、离线测试与 Linux 跨平台构建不代表完整安全、DPAPI、原生透明度、多屏 DPI 或 SmartScreen 已验证。核对可信来源，不建议绕过企业应用控制策略。
 - Key 代表主人私聊权限，能读近期对话、发送消息并间接使用鱼已授权的工具。全部客户端共用一把固定 Key，没有设备级撤销；不要分享或使用模型 Key 代替。
 
 <p>
@@ -38,7 +38,7 @@
 
 ## 日常操作
 
-- **形象切换（预览）**：由当前鱼 Home 的 `fish_get_appearance` / `fish_set_appearance` 读取目录或选择东张西望、写代码、在琢磨事情、自动。主动选择默认 5 分钟、最长 30 分钟；到期／Home 轮换／桥接重启恢复自动。离线最高优先，形象不改变真实忙碌或发送限制；工具回执仅确认服务端保存，不代表桌面已播放。旧桥接自动使用原三态。
+- **形象切换**：由当前鱼 Home 的 `fish_get_appearance` / `fish_set_appearance` 读取目录或选择东张西望、写代码、在琢磨事情、自动。主动选择默认 5 分钟、最长 30 分钟；到期／Home 轮换／桥接重启恢复自动。离线最高优先，形象不改变真实忙碌或发送限制；工具回执仅确认服务端保存，不代表桌面已播放。旧桥接自动使用原三态。
 
 - **聊天与移动**：单击形象展开／收起，拖动只移动位置。设置齿轮位于对话框标题栏，右键形象或托盘也能打开对话、设置或退出。关闭窗口只隐藏，保留草稿与待确认请求；退出客户端不终止服务端的鱼。
 - **发送**：连接正常且无进行中请求时，Enter 或发送图标提交，Shift+Enter 换行；中文输入法选词时 Enter 不发送。单条最多 4000 个 UTF-16 码元，后端独立验证。正文可选择复制，支持常用 Markdown 子集：标题、强调、删除线、列表、只读任务项、引用、代码块和表格。不执行 HTML，不加载远程图片；链接与图片显示说明及可复制地址，不触发导航。复杂或超出解析预算的内容按原文显示，不截断；请求查询恢复区保留纯文本原文。
@@ -63,7 +63,7 @@
 3. 事件按服务器数值 ID 应用，忽略已消费 ID；`messageId` 与历史消息去重。缺少可选 `messageId` 时使用事件 ID，无法与缺少对应标识的历史消息合并。
 4. 每次新提交由主进程生成 UUID，**先落盘 UUID，再且仅发送一次 POST**。重启后仍查询同一 UUID，不补发。请求详情可能显示与上方事件重复的完整 `reply`，这是同一真实回复。
 
-**端到端示例**：在当前鱼会话输入“请检查当前任务是否已完成”。主进程持久化 UUID，发送一次 `POST messages`；有效 Key、合法文本、正确鱼身份与空闲会话通过后返回 `accepted`。服务端 `busy=true` 时显示工作动画，事件携带真实回复，查询到 `completed` 后解除待确认锁。若 POST 后断线，只查询原 UUID。全空格、超过 4000 个 UTF-16 码元的文本会被本地主进程拒绝；`http://...` 或带 `?key=...` 的地址也被拒绝。这些体验检查不替代服务端完整校验。API 字段与输入输出例子见[协议说明](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.1/README.md#api-输入与输出)。
+**端到端示例**：在当前鱼会话输入“请检查当前任务是否已完成”。主进程持久化 UUID，发送一次 `POST messages`；有效 Key、合法文本、正确鱼身份与空闲会话通过后返回 `accepted`。服务端 `busy=true` 时显示工作动画，事件携带真实回复，查询到 `completed` 后解除待确认锁。若 POST 后断线，只查询原 UUID。全空格、超过 4000 个 UTF-16 码元的文本会被本地主进程拒绝；`http://...` 或带 `?key=...` 的地址也被拒绝。这些体验检查不替代服务端完整校验。API 字段与输入输出例子见[协议说明](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.2/README.md#api-输入与输出)。
 
 ## 本地数据、轮换与备份
 
@@ -92,11 +92,11 @@ npm ci
 npm test
 npm start
 npm run dist:win
-Compress-Archive -Path 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\win-unpacked\*' -DestinationPath 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.6-win-x64.zip'
-Get-FileHash -Algorithm SHA256 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.6-win-x64.zip'
+Compress-Archive -Path 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\win-unpacked\*' -DestinationPath 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.7-win-x64.zip'
+Get-FileHash -Algorithm SHA256 'C:\absolute\path\to\dsh-fish-bridge\apps\desktop\dist\Fish-Desktop-0.1.7-win-x64.zip'
 ```
 
-`dist:win` 生成 `dist/win-unpacked/`，必须整体分发。也可用 `npm run pack:win` 直接生成 ZIP；上传文件名统一为 `Fish-Desktop-0.1.6-win-x64.zip`。**发布 0.1.6 必须核对版本并重新构建**，核对包内版本信息，再从最终 ZIP 生成 `SHA256SUMS`，不能改名复用旧包或旧哈希。
+`dist:win` 生成 `dist/win-unpacked/`，必须整体分发。也可用 `npm run pack:win` 直接生成 ZIP；上传文件名统一为 `Fish-Desktop-0.1.7-win-x64.zip`。**发布 0.1.7 必须核对版本并重新构建**，核对包内版本信息，再从最终 ZIP 生成 `SHA256SUMS`，不能改名复用旧包或旧哈希。
 
 Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平台资源编辑器嵌入 `assets/icon.png` 并更新版本；`signExecutable:false` 只禁用签名，不禁用图标编辑。512px 透明角色衍生图标用于 EXE、窗口和托盘，不改变动画原始字节。构建成功不代表 Windows 运行验收。
 
@@ -121,7 +121,7 @@ Linux 可跨平台构建 Windows 包，无需 Wine。electron-builder 用跨平�
 - `assets/webm/东张西望.webm`
 - `assets/webm/写代码.webm`
 - `assets/webm/原地小憩沉眠.webm`
-- `assets/webm/工作状态-思考冒泡.webm`（预览新增；固定上游提交 `e314a33e09d1ccab5ae9a0186c4919b5e1c686eb`，SHA-256 `b4a36cfa28ea5d7089e362a01972c6e880297c6dcd0d39f1994efd889a3c1be5`）
+- `assets/webm/工作状态-思考冒泡.webm`（新增；固定上游提交 `e314a33e09d1ccab5ae9a0186c4919b5e1c686eb`，SHA-256 `b4a36cfa28ea5d7089e362a01972c6e880297c6dcd0d39f1994efd889a3c1be5`）
 
 动画／上游项目作者：**PC2005-cloud**，公开分发必须保留[原项目地址](https://github.com/PC2005-cloud/dsh-pet)。角色原型「溟月」来自[上善无形](https://space.bilibili.com/4456176)，DeepSeek 女仆鲸鱼娘设计来自 [ZipZipPipe](https://space.bilibili.com/4168597)。这是社区二创，**不是 DeepSeek 官方形象**。
 

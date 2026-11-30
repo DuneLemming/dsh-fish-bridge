@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const initial = { version: '0.3.2-preview.1', ready: false, fishRoot: null, publicUrl: null, port: 17323,
+const initial = { version: '0.3.2', ready: false, fishRoot: null, publicUrl: null, port: 17323,
   timeZone: 'Asia/Shanghai', adapter: 'legacy-fish-1.1.3', stateDir: '/isolated/profile/state/fish-bridge' };
 const configured = { ...initial, ready: true, fishRoot: '/isolated/fish', publicUrl: 'https://fish.example.com/fish/v1/' };
 

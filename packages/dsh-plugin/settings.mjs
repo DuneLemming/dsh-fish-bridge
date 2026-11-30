@@ -85,7 +85,7 @@ export function createSettingsHandler(ctx, { input, state, ready, canConfigure, 
       }
       if (request.method !== 'GET') return sendJson(response, 405, { error: 'method_not_allowed' });
       if (url.pathname === '/dsh-fish-bridge/settings') {
-        return sendJson(response, 200, { version: '0.3.2-preview.1', ready, fishRoot: input.fishRoot,
+        return sendJson(response, 200, { version: '0.3.2', ready, fishRoot: input.fishRoot,
           publicUrl: input.publicUrl, port: input.port, timeZone: input.timeZone,
           adapter: 'legacy-fish-1.1.3', stateDir: state.stateDir });
       }

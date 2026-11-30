@@ -1,6 +1,6 @@
-# 大肥鱼的桌面形象工具（预览）
+# 大肥鱼的桌面形象工具
 
-当前源码预览版本：桥接 **0.3.2-preview.1**、Windows 客户端 **0.1.7-preview.1**。正式下载仍为桥接 0.3.1 / 桌面 0.1.6。本功能尚未部署到生产鱼；安装预览插件并追加工具白名单后才可使用。
+版本：桥接 **0.3.2**、Windows 客户端 **0.1.7**。安装新版桥接并追加工具白名单后才可使用。本次由维护者明确选择跳过预览验收直接发布；自动测试和素材检查不代表 Windows 实机验收。
 
 ## 能做什么
 
@@ -29,9 +29,9 @@ fish_set_appearance({"pose":"auto"})
 - 主动选择是临时内存状态，到期、Home 轮换、桥接重启后回到 `auto`；不写入人格/记忆/偏好。桌面也使用服务端剩余时长和本地单调时钟兜底到期，不依赖两机墙钟一致。
 - 不强制鱼每轮调用，不制造额外对话或唤醒，不读取／公开模型私有思维链。想换时才换。
 
-## 预览安装与工具授权
+## 安装与工具授权
 
-1. 在隔离测试环境安装预览桥接包与桌面包；正式环境更新须先确认无运行／排队／待核实请求，按现有升级流程保留原 Key、桥接 SQLite 和用户数据，不重新初始化鱼。
+1. 安装本次正式桥接包与桌面包；正式环境更新须先确认无运行／排队／待核实请求，按现有升级流程保留原 Key、桥接 SQLite 和用户数据，不重新初始化鱼。
 2. 先使新桥接工具完成注册，再进入 **dsh-fish 的工具白名单设置**，保留全部已有项，只追加：
    - `fish_get_appearance`
    - `fish_set_appearance`
@@ -76,6 +76,6 @@ fish_set_appearance({"pose":"auto"})
 
 ## English summary
 
-The preview adds two tools restricted to the fish's current Home: `fish_get_appearance` returns a text catalogue and server-declared pose; `fish_set_appearance` selects `idle`, `coding`, `thinking`, or resets to `auto`. Temporary selections last 300 seconds by default, with an integer range of 1–1800 seconds. `auto` rejects a duration. Offline presentation always wins; visual poses never change real busy state, send locks, personality or memory. Declarations expire and reset on Home rotation or bridge restart.
+Bridge 0.3.2 and desktop 0.1.7 add two tools restricted to the fish's current Home: `fish_get_appearance` returns a text catalogue and server-declared pose; `fish_set_appearance` selects `idle`, `coding`, `thinking`, or resets to `auto`. Temporary selections last 300 seconds by default, with an integer range of 1–1800 seconds. `auto` rejects a duration. Offline presentation always wins; visual poses never change real busy state, send locks, personality or memory. Declarations expire and reset on Home rotation or bridge restart.
 
-Install the preview bridge first, then append exactly the two tool names through the fish's existing allow-list settings without removing existing entries or bypassing guards. Tool results confirm server state only, not desktop playback. The bridge adds an optional `appearance` field to status and no new event kinds, retaining compatibility with older clients and servers. Built-in assets only: no paths, URLs, generated skins or remote media. The new thinking animation remains under the existing noncommercial/share-alike character license. Preview installation and real Windows/Home-tool acceptance are separate from offline tests; production deployment and final release wait for preview acceptance.
+Install the updated bridge first, then append exactly the two tool names through the fish's existing allow-list settings without removing existing entries or bypassing guards. Tool results confirm server state only, not desktop playback. The bridge adds an optional `appearance` field to status and no new event kinds, retaining compatibility with older clients and servers. Built-in assets only: no paths, URLs, generated skins or remote media. The new thinking animation remains under the existing noncommercial/share-alike character license. The maintainer explicitly chose to skip preview acceptance for this release. Offline tests do not establish native Windows animation or actual Home-tool acceptance.
