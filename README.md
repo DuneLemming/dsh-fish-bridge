@@ -10,7 +10,7 @@
 
 这是一个 **DSH 插件**，为已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish) 提供独立的 **Windows 桌面宠物互动与聊天入口**。当前桌面端使用 Tauri／WebView2，仅面向 Windows；Chrome 扩展、macOS 与移动端暂不开展。桌面连接已有鱼的真实 Home 会话；模型、工具、身份与成长仍由 DSH 和 dsh-fish 负责，不另建一条鱼，也不添加人格、渠道包装、长度提示或动作指令。
 
-**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)** · **[连接客户端](#connect)** · [Electron 桌面迁移](#desktop-migration) · [桥接旧版迁移](#migration) · [技术参考](#reference)
+**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip)** · **[连接客户端](#connect)** · [Electron 桌面迁移](#desktop-migration) · [桥接旧版迁移](#migration) · [技术参考](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Windows 桌面宠物：明亮主题"></a>
@@ -25,19 +25,25 @@
 
 ## 下载
 
-默认 Windows 桌面端为 **Tauri／WebView2 0.2.0**；桥接插件保持 **0.3.3**，两者独立版本管理。本次只发布桌面 ZIP 与校验和，**不重发桥接插件**。
+默认 Windows 桌面端为 **Tauri／WebView2 0.2.1**；桥接插件保持 **0.3.3**，两者独立版本管理。本次只发布桌面 ZIP 与校验和，**不重发桥接插件**。
 
-- [Fish-Desktop-WebView2-0.2.0-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)：当前 Windows x64 便携客户端，运行 `Fish Desktop WebView2.exe`。
-- [桌面 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/SHA256SUMS)：仅校验 **desktop-v0.2.0** 的 WebView2 ZIP。
+- [Fish-Desktop-WebView2-0.2.1-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip)：当前 Windows x64 便携客户端，运行 `Fish Desktop WebView2.exe`。
+- [桌面 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/SHA256SUMS)：仅校验 **desktop-v0.2.1** 的 WebView2 ZIP。
 - [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz)：沿用 **v0.3.3** 已发布的 DSH 插件安装包，使用该 Tag 的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS) 校验。
 - 旧 Electron **0.1.8** 仅作历史／回退参考：[旧 ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip) · [旧版说明](apps/desktop/README.md)。
 
-两个 Tag 下同名的 `SHA256SUMS` 对应不同产物，**不能拿 v0.3.3 的校验和验证新 WebView2 ZIP**。桌面 [desktop-v0.2.0](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.0) 与插件 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 分开发行，不表示插件已发布到 npm 公共注册表。详见[桌面发布说明](docs/releases/desktop-v0.2.0.md)。
+两个 Tag 下同名的 `SHA256SUMS` 对应不同产物，**不能拿 v0.3.3 的校验和验证新 WebView2 ZIP**。桌面 [desktop-v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.1) 与插件 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 分开发行，不表示插件已发布到 npm 公共注册表。详见[桌面发布说明](docs/releases/desktop-v0.2.1.md)。
 
-### 桌面 0.2.0：轻量宿主与原生拖动
+### 桌面 0.2.1：启动提示与首次拖动修复
+
+- 修复启动或第一次展开聊天时，宿主尚未就绪导致的“本地操作失败”提示；有效状态到达后，不再被更早失败的快照覆盖。
+- 修正原生拖动坐标和窗口移动通知，抑制透明窗口激活时的系统边框重绘。用户已确认此前反馈的报错与首次拖动边框两个问题均已解决。
+- 保持 0.2.0 的配置与数据目录，不需要清空数据或重新输入 Key。仅只读启动快照有限等待，不重试消息发送。
+
+### 0.2.0 换壳基线（历史体积）
 
 - 使用 Windows 原生拖动，达到拖动阈值后不再为每次移动往返 JS／IPC；聊天仍复用同一 WebView，在紧凑与阅读窗口间切换。
-- 正式 ZIP **5,169,736 字节（约 5.17 MB）**，完整解压含许可 **10,727,494 字节（约 10.73 MB）**。不随应用携带 Electron／Chromium／Node，保留本地 UI 与四段动画；这些体积**不包含系统 WebView2 Runtime**，运行时的额外下载、磁盘与内存成本不为零。
+- 0.2.0 的 ZIP **5,169,736 字节（约 5.17 MB）**，完整解压含许可 **10,727,494 字节（约 10.73 MB）**。不随应用携带 Electron／Chromium／Node，保留本地 UI 与四段动画；这些体积**不包含系统 WebView2 Runtime**，运行时的额外下载、磁盘与内存成本不为零。
 - 保留 0.1.8 的双向会话同步、恢复回复合并、时间分隔、持续人物置顶、图片／附件、未读、Markdown、主题字号和阅读模式。桥接与附件反代配置仍见[会话与附件指南](docs/conversation-attachments.md)。
 
 用户已确认 Tauri／WebView2 预览；这仅声明预览已确认，**不代表 Windows 安全、DPAPI、透明合成、输入法、多屏 DPI 或 SmartScreen 全量验收通过**。包未签名、无自动更新；没有 Windows 实测帧率／CPU／GPU／内存数据，不承诺 60/120fps。
@@ -227,7 +233,7 @@ DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访�
 <details>
 <summary>离线 CLI 安装、开发与只读验收</summary>
 
-将 **v0.3.3** 的插件 `.tgz` 和该 Tag 下的 `SHA256SUMS`（不是 desktop-v0.2.0 的校验和）下载到 `/absolute/path/to/fish-bridge-release`，核对插件包显示 `OK` 后，在目标 Web profile 安装：
+将 **v0.3.3** 的插件 `.tgz` 和该 Tag 下的 `SHA256SUMS`（不是 desktop-v0.2.1 的校验和）下载到 `/absolute/path/to/fish-bridge-release`，核对插件包显示 `OK` 后，在目标 Web profile 安装：
 
 ```bash
 cd /absolute/path/to/fish-bridge-release

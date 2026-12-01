@@ -1,8 +1,10 @@
 # Fish Desktop · Windows WebView2 客户端
 
-**正式桌面版本：0.2.0，配合桥接 0.3.3。** 实现基线为 Desktop 0.1.8（9655546），本次桌面独立发布，不升级或重新部署服务端插件。
+**正式桌面版本：0.2.1，配合桥接 0.3.3。** 实现基线为 Desktop 0.1.8（9655546），本次桌面独立发布，不升级或重新部署服务端插件。
 
-[下载 Windows ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip) · [同 Tag 校验和](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/SHA256SUMS) · [发布说明](../../docs/releases/desktop-v0.2.0.md)
+[下载 Windows ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip) · [同 Tag 校验和](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/SHA256SUMS) · [发布说明](../../docs/releases/desktop-v0.2.1.md)
+
+0.2.1 修复启动／第一次展开聊天时的本地错误提示，以及首次拖动时的窗口边框闪现；用户已确认这两项问题解决。沿用 0.2.0 数据目录与格式，从 0.2.0 升级无需清空配置或重新输入 Key。
 
 用户已明确要求 Tauri／WebView2 换壳。本目录实现 Windows-only 迁移；不恢复暂停的 Chrome、macOS、移动端方向。现有 Electron 目录保留为对照与回退，不再复制一套手工维护的聊天界面。
 
@@ -12,7 +14,7 @@
 
 1. 需要 Windows 10/11 x64 与 **Microsoft Edge WebView2 Evergreen Runtime**。许多 Windows 机器已安装，但不能假定每台都有；缺失时使用[微软官方入口](https://developer.microsoft.com/microsoft-edge/webview2/)安装，不使用第三方下载站。
 2. 退出旧 Fish Desktop，再退出其他迁移预览实例。不要让旧、新客户端同时处理复制出来的 pending 状态。
-3. 退出后备份旧目录 `%APPDATA%\fish-desktop-client`；不要在请求结果未知时删除 progress 文件。
+3. 从 0.2.0 升级时，退出后备份 `%APPDATA%\fish-desktop-tauri`；从 Electron 升级则备份旧目录 `%APPDATA%\fish-desktop-client`。不要在请求结果未知时删除 progress 文件。
 4. 完整解压正式 ZIP，运行其中的 `Fish Desktop WebView2.exe`。当前产物未签名，不要求绕过企业应用控制策略；先核对校验和和来源。
 5. 新程序保留原版 UI、四段本地动画、托盘、紧凑/阅读/设置窗口。已有配置会尝试只读导入；不能导入密钥时，设置页明确提示为原地址重新输入 Key。
 
@@ -54,7 +56,7 @@
 - 私密状态按 WebView 定向发送，人物/设置不接收完整聊天正文与附件草稿。窗口移动仅在锚点变化时触发界面同步；业务轮询仍会发布状态，尚未以 Windows 实机数据确认常驻资源收益。
 - release 使用优化、LTO、strip，前端及素材嵌入 EXE；不随包附带 Chromium/Node。
 
-已测原 0.1.8 Electron 解包 **376,990,906B**；裁剪语言资源后 **326,990,986B**，减少约 **50.0MB / 13.3%**。正式 0.2.0 的 EXE／ZIP 大小和 SHA-256 以 [正式发布验证](validation/RELEASE-0.2.0.md) 与同 Tag 的 SHA256SUMS 为准；[迁移预览验证](validation/REPORT.md)保留此前 alpha.1 的历史证据。
+已测原 0.1.8 Electron 解包 **376,990,906B**；裁剪语言资源后 **326,990,986B**，减少约 **50.0MB / 13.3%**。正式 0.2.1 的 EXE／ZIP 大小和 SHA-256 以 [本次发布验证](validation/RELEASE-0.2.1.md) 与同 Tag 的 SHA256SUMS 为准；[0.2.0 验证](validation/RELEASE-0.2.0.md)保留历史数据；[迁移预览验证](validation/REPORT.md)保留此前 alpha.1 的历史证据。
 
 **口径：新应用大小不包括系统 WebView2 Runtime。** 首次缺运行时时仍需单独下载安装；其磁盘/内存成本不应算成零。当前没有 Windows 实机 CPU/GPU、耗电或帧率数据，不宣称已达到60/120fps。
 

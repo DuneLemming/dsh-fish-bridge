@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const invoke = (operation, payload = null) => window.__TAURI_INTERNALS__.invoke('fish_command', { operation, payload })
-    .catch(() => ({ ok: false, code: 'LOCAL_ERROR' }));
+    .catch(() => ({ ok: false, code: 'IPC_TRANSPORT_ERROR' }));
   const listeners = new Set();
   let started = false;
   let dragQueue = Promise.resolve();
@@ -9,6 +9,7 @@
   let petPointer = null;
   let nativeDragStarted = false;
   let lastState = null;
+  let snapshotRequest = null;
   function showMigration(state) {
     const notice = document.getElementById('tauri-migration-notice');
     if (!notice) return;
@@ -26,16 +27,31 @@
   };
   Object.defineProperty(window, '__fishReceiveState', { configurable: false, writable: false,
     value: state => { newest++; deliver(state); } });
+  async function readSnapshot() {
+    // Only a read-only startup snapshot may retry. Never replay submit/configure
+    // or another side effect after an IPC/native failure.
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const result = await invoke('snapshot');
+      if (result.ok || result.code !== 'HOST_STARTING') return result;
+      if (lastState) return { ok: true, data: lastState };
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    return { ok: false, code: 'HOST_START_TIMEOUT' };
+  }
+  function getSnapshot() {
+    if (!snapshotRequest) snapshotRequest = readSnapshot().finally(() => { snapshotRequest = null; });
+    return snapshotRequest;
+  }
   async function subscribe() {
     if (started) return;
     started = true;
     await window.__TAURI__.event.listen('fish:window-state', async () => {
       const revision = ++newest;
-      const result = await invoke('snapshot');
+      const result = await getSnapshot();
       if (result.ok && revision === newest) deliver(result.data);
     });
     const revision = newest;
-    const result = await invoke('snapshot');
+    const result = await getSnapshot();
     if (result.ok && revision === newest) deliver(result.data);
   }
   function encodeFiles(files) {
@@ -51,7 +67,7 @@
     });
   }
   Object.defineProperty(window, 'fish', { configurable: false, writable: false, value: Object.freeze({
-    getSnapshot: () => invoke('snapshot'),
+    getSnapshot,
     configureConnection: (baseUrl, key) => invoke('configure', { baseUrl, key }),
     submitMessage: text => invoke('submit', text),
     cancelAttachmentUpload: () => invoke('cancel-attachment-upload'),

@@ -156,7 +156,7 @@
       target: null, timeout: null, framePending: false, userScrolling: false
     };
     readingTransition = transition;
-    transition.timeout = setTimeout(() => finishReadingTransition(transition, 'LOCAL_ERROR'), 5000);
+    transition.timeout = setTimeout(() => finishReadingTransition(transition, 'WINDOW_READING_LAYOUT_TIMEOUT'), 5000);
     readingButton.disabled = true;
     const result = await ui.runAction(() => window.fish.toggleReading(), showNotice);
     if (readingTransition !== transition) return;
@@ -164,7 +164,7 @@
     const target = result.data;
     if (target === null || typeof target !== 'object' || target.chatMode !== transition.targetMode ||
       !Number.isSafeInteger(target.width) || target.width <= 0 || !Number.isSafeInteger(target.height) || target.height <= 0) {
-      finishReadingTransition(transition, 'LOCAL_ERROR');
+      finishReadingTransition(transition, 'WINDOW_READING_TARGET_INVALID');
       return;
     }
     transition.target = target;

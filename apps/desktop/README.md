@@ -2,14 +2,14 @@
 
 [返回项目首页](../../README.md) · [English guide](../../README_EN.md) · [当前 WebView2 客户端](../desktop-tauri/README.md) · [旧 Electron Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3)
 
-> **默认桌面下载已切换为 Tauri／WebView2 0.2.0。** 本目录保留 Electron 源码作为对照与回退，并继续提供共用 UI／素材源；下方 Electron 安装、构建与安全实现只说明历史 **0.1.8**，不能套用于新宿主。
+> **默认桌面下载已切换为 Tauri／WebView2 0.2.1。** 本目录保留 Electron 源码作为对照与回退，并继续提供共用 UI／素材源；下方 Electron 安装、构建与安全实现只说明历史 **0.1.8**，不能套用于新宿主。
 
 ## 当前默认下载与迁移
 
-- 下载 [Fish-Desktop-WebView2-0.2.0-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)，使用 **desktop-v0.2.0** 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/SHA256SUMS) 校验；完整解压后运行 `Fish Desktop WebView2.exe`，不是旧版的 `Fish Desktop.exe`。
+- 下载 [Fish-Desktop-WebView2-0.2.1-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip)，使用 **desktop-v0.2.1** 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/SHA256SUMS) 校验；完整解压后运行 `Fish Desktop WebView2.exe`，不是旧版的 `Fish Desktop.exe`。
 - 需要 **Windows 10/11 x64 + Microsoft Edge WebView2 Evergreen Runtime**；缺失时从[微软官方入口](https://developer.microsoft.com/microsoft-edge/webview2/)安装。新包不附带 Chromium／Node，也不包含系统 WebView2 Runtime；运行时的下载、磁盘与内存成本不为零。
-- 桥接保持 **0.3.3**，沿用 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 已发布的 TGZ；本次不重发插件。**v0.3.3 的 SHA256SUMS** 校验旧插件／Electron 包，**desktop-v0.2.0 的 SHA256SUMS** 只校验新 WebView2 包，不可混用。
-- 新宿主使用 Windows 原生拖动，保留 0.1.8 的会话同步、Markdown、紧凑／阅读模式、四段动画、未读、主题字号与图片／附件能力。详见[新宿主指南](../desktop-tauri/README.md)与[双语发布说明](../../docs/releases/desktop-v0.2.0.md)。
+- 桥接保持 **0.3.3**，沿用 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 已发布的 TGZ；本次不重发插件。**v0.3.3 的 SHA256SUMS** 校验旧插件／Electron 包，**desktop-v0.2.1 的 SHA256SUMS** 只校验新 WebView2 包，不可混用。
+- 新宿主使用 Windows 原生拖动，保留 0.1.8 的会话同步、Markdown、紧凑／阅读模式、四段动画、未读、主题字号与图片／附件能力。详见[新宿主指南](../desktop-tauri/README.md)与[双语发布说明](../../docs/releases/desktop-v0.2.1.md)。
 - **迁移前退出旧、新客户端并备份** `%APPDATA%\fish-desktop-client\`。新业务数据位于 `%APPDATA%\fish-desktop-tauri\`；旧目录仅只读导入，不覆盖、不重命名、不删除。导入包含偏好、连接与进度；旧密钥无法解密时保留原地址和 pending UUID，按设置提示为原地址重新输入 Key，不降级明文。
 - 未知结果仍只查询原 UUID，禁止重发或删除 `progress.json`；不要让新旧客户端同时处理复制的 pending。回退前退出新客户端并核对两端待确认状态，新进度不会反向同步旧目录。
 - 用户已确认 WebView2 预览；**这不代表完整 Windows 安全、DPAPI、透明合成、输入法、多屏 DPI 或 SmartScreen 验收完成**。包未签名、没有自动更新，不建议绕过企业策略；不宣称 60/120fps 或实测 CPU/GPU／内存改善。当前仅 Windows，Chrome 扩展、macOS 与移动端暂不开展。

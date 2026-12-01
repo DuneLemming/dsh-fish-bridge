@@ -10,7 +10,7 @@
 
 A **DSH plugin and standalone Windows desktop pet client** for your existing [dsh-fish](https://github.com/mochi-fish/dsh-fish). The current desktop uses Tauri/WebView2 and targets Windows only; Chrome extensions, macOS, and mobile clients are on hold. Click the character to chat with the fish's existing Home session. DSH and dsh-fish continue to own its identity, tools, models, and growth. The bridge sends your original text without adding a persona, channel wrapper, response-length instruction, or action prompt.
 
-**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)** · **[Connect](#connect)** · [Migrate from Electron](#desktop-migration) · [Bridge upgrade from 0.2.x](#migration) · [Technical reference](#reference)
+**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip)** · **[Connect](#connect)** · [Migrate from Electron](#desktop-migration) · [Bridge upgrade from 0.2.x](#migration) · [Technical reference](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Desktop pet in the light theme"></a>
@@ -25,19 +25,25 @@ These are actual pages from the **old Electron client** with fictional demo conv
 
 ## Downloads
 
-The default Windows desktop is **Tauri/WebView2 0.2.0**; the bridge plugin remains **0.3.3**, versioned independently. This desktop release contains only its ZIP and checksums; **the bridge plugin is not republished**.
+The default Windows desktop is **Tauri/WebView2 0.2.1**; the bridge plugin remains **0.3.3**, versioned independently. This desktop release contains only its ZIP and checksums; **the bridge plugin is not republished**.
 
-- [Fish-Desktop-WebView2-0.2.0-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip): current Windows x64 portable client; run `Fish Desktop WebView2.exe`.
-- [Desktop SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/SHA256SUMS): verifies only the WebView2 ZIP under **desktop-v0.2.0**.
+- [Fish-Desktop-WebView2-0.2.1-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip): current Windows x64 portable client; run `Fish Desktop WebView2.exe`.
+- [Desktop SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/SHA256SUMS): verifies only the WebView2 ZIP under **desktop-v0.2.1**.
 - [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz): the existing DSH plugin from **v0.3.3**; verify it with that tag's [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS).
 - Electron **0.1.8** is retained for historical reference and rollback only: [old ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip) · [legacy guide](apps/desktop/README.md).
 
-The two tags have different artifacts despite sharing the filename `SHA256SUMS`. **The v0.3.3 checksum file cannot verify the new WebView2 ZIP.** Desktop [desktop-v0.2.0](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.0) and plugin [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) are separate releases, not a public npm publication. See the [desktop release notes](docs/releases/desktop-v0.2.0.md#english).
+The two tags have different artifacts despite sharing the filename `SHA256SUMS`. **The v0.3.3 checksum file cannot verify the new WebView2 ZIP.** Desktop [desktop-v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.1) and plugin [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) are separate releases, not a public npm publication. See the [desktop release notes](docs/releases/desktop-v0.2.1.md#english).
 
-### Desktop 0.2.0: lightweight host and native dragging
+### Desktop 0.2.1: startup notices and first-drag fixes
+
+- Fixes the generic local-operation error caused by an initial snapshot arriving before the host is ready. Older failed snapshots no longer override a healthy live state.
+- Corrects native drag coordinates and parent-window movement notifications, and suppresses system nonclient repaint for transparent windows. The user confirmed that both reported issues are resolved.
+- Retains the 0.2.0 configuration and data directory: no reset or Key re-entry is needed. Only read-only startup snapshots wait briefly; message submission is never retried.
+
+### 0.2.0 host migration baseline (historical sizes)
 
 - Windows takes over dragging after the movement threshold, rather than sending every movement through JS/IPC. Compact and reading modes still share one chat WebView.
-- The final ZIP is **5,169,736 bytes (about 5.17 MB)**; the complete unpacked package, including licenses, is **10,727,494 bytes (about 10.73 MB)**. The application no longer bundles Electron/Chromium/Node, while retaining the local UI and four animations. These sizes **exclude the system WebView2 Runtime**, whose download, disk, and memory costs are not zero.
+- The 0.2.0 ZIP is **5,169,736 bytes (about 5.17 MB)**; the complete unpacked package, including licenses, is **10,727,494 bytes (about 10.73 MB)**. The application no longer bundles Electron/Chromium/Node, while retaining the local UI and four animations. These sizes **exclude the system WebView2 Runtime**, whose download, disk, and memory costs are not zero.
 - Retains 0.1.8's two-way conversation sync, merged recovery replies, time separators, persistent pet topmost behavior, images/files, unread indicators, Markdown, themes, font sizes, and reading mode. Bridge and attachment proxy requirements remain in the [conversation and attachments guide](docs/conversation-attachments.md#english-summary).
 
 The user has confirmed the Tauri/WebView2 preview. This confirms the preview only, **not complete Windows security, DPAPI, transparent composition, IME, multi-monitor DPI, or SmartScreen acceptance**. The package is unsigned and has no automatic updates. There are no measured Windows FPS/CPU/GPU/memory results and no 60/120fps promise.
@@ -227,7 +233,7 @@ Backups must retain the complete private state. Losing SQLite loses deduplicatio
 <details>
 <summary>Offline CLI installation, development, and read-only checks</summary>
 
-Download the plugin `.tgz` and `SHA256SUMS` from **v0.3.3** (not desktop-v0.2.0) into `/absolute/path/to/fish-bridge-release`. Confirm the plugin archive reports `OK`, then install into the intended Web profile:
+Download the plugin `.tgz` and `SHA256SUMS` from **v0.3.3** (not desktop-v0.2.1) into `/absolute/path/to/fish-bridge-release`. Confirm the plugin archive reports `OK`, then install into the intended Web profile:
 
 ```bash
 cd /absolute/path/to/fish-bridge-release

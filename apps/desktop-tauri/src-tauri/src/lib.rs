@@ -1,6 +1,7 @@
 #![cfg(windows)]
 mod geometry;
 mod thumbnail;
+mod window_messages;
 mod windows;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -182,8 +183,9 @@ fn exact(value: &Value, keys: &[&str]) -> Result<()> {
         "INVALID_INPUT",
     )
 }
-fn native<T>(value: tauri::Result<T>) -> Result<T> {
-    value.map_err(|_| ClientError::new("LOCAL_ERROR"))
+fn native<T>(value: tauri::Result<T>, code: &'static str) -> Result<T> {
+    // Fixed operation-specific codes only: no native exception, path or secret.
+    value.map_err(|_| ClientError::new(code))
 }
 fn initial_snapshot(migration: Option<&MigrationReport>, progress: Option<&Value>) -> Value {
     json!({"configured":false,"baseUrl":migration.and_then(|m|m.base_url.clone()).unwrap_or_default(),
@@ -245,13 +247,19 @@ fn authorize(webview: &Webview, operation: &str, payload: &Value) -> Result<()> 
 
 #[tauri::command]
 async fn fish_command(
+    app: tauri::AppHandle,
     webview: Webview,
-    state: tauri::State<'_, Arc<Runtime>>,
     operation: String,
     payload: Value,
 ) -> std::result::Result<Value, String> {
     let result = async {
         authorize(&webview, &operation, &payload)?;
+        // WebView scripts can run during DesktopWindows::create, before setup
+        // registers Runtime. Report this bounded startup state explicitly rather
+        // than letting Tauri reject a missing State argument as an opaque IPC error.
+        let state = app
+            .try_state::<Arc<Runtime>>()
+            .ok_or_else(|| ClientError::new("HOST_STARTING"))?;
         execute(state.inner(), webview.label(), &operation, payload).await
     }
     .await;
@@ -283,23 +291,26 @@ async fn execute(
             }
             return Ok(snapshot);
         }
-        "show-chat" => native(state.windows.show_chat())?,
-        "hide-chat" => native(state.windows.hide_chat())?,
-        "toggle-chat" => native(state.windows.toggle_chat())?,
+        "show-chat" => native(state.windows.show_chat(), "WINDOW_CHAT_FAILED")?,
+        "hide-chat" => native(state.windows.hide_chat(), "WINDOW_CHAT_FAILED")?,
+        "toggle-chat" => native(state.windows.toggle_chat(), "WINDOW_CHAT_FAILED")?,
         "reading" => {
-            let target = native(state.windows.toggle_reading())?;
+            let target = native(state.windows.toggle_reading(), "WINDOW_READING_FAILED")?;
             state.publish();
             return Ok(target);
         }
-        "show-settings" => native(state.windows.show_settings())?,
-        "hide-settings" => native(state.windows.hide_settings())?,
-        "menu" => native(state.windows.show_menu())?,
+        "show-settings" => native(state.windows.show_settings(), "WINDOW_SETTINGS_FAILED")?,
+        "hide-settings" => native(state.windows.hide_settings(), "WINDOW_SETTINGS_FAILED")?,
+        "menu" => native(state.windows.show_menu(), "WINDOW_MENU_FAILED")?,
         "drag" => {
-            native(state.windows.move_pet(text(&payload)?))?;
+            native(
+                state.windows.move_pet(text(&payload)?),
+                "WINDOW_DRAG_FAILED",
+            )?;
             return Ok(Value::Null);
         }
         "start-window-drag" => {
-            native(state.windows.start_dragging(label))?;
+            native(state.windows.start_dragging(label), "WINDOW_DRAG_FAILED")?;
             return Ok(Value::Null);
         }
         "quit" => {
@@ -362,7 +373,10 @@ async fn execute(
                 tauri::async_runtime::spawn_blocking(move || store.save_preferences(&theme, &size))
                     .await
                     .map_err(|_| ClientError::new("STORAGE_WRITE_FAILED"))??;
-            native(state.windows.set_theme(&preferences.theme))?;
+            native(
+                state.windows.set_theme(&preferences.theme),
+                "WINDOW_THEME_FAILED",
+            )?;
             state
                 .presentation
                 .lock()

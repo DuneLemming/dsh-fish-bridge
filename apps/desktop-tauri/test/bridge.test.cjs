@@ -19,7 +19,7 @@ function fixture(invoke) {
     __TAURI_INTERNALS__: { invoke(command, args) { calls.push({ command, ...args }); return invoke ? invoke(command, args) : Promise.resolve({ ok: true, data: {} }); } },
     __TAURI__: { event: { async listen(name, handler) { events.set(name, handler); return () => events.delete(name); } } }
   };
-  vm.runInNewContext(source, { window, document, location: { pathname: '/ui/pet.html' }, Uint8Array, btoa: text => Buffer.from(text, 'binary').toString('base64') });
+  vm.runInNewContext(source, { window, document, location: { pathname: '/ui/pet.html' }, Uint8Array, setTimeout: callback => { queueMicrotask(callback); return 0; }, btoa: text => Buffer.from(text, 'binary').toString('base64') });
   return { window, fish: window.fish, calls, events, dom, nodes, pet, async flush() { for (let i=0;i<8;i++) await Promise.resolve(); } };
 }
 
@@ -74,7 +74,27 @@ test('private state uses per-webview receiver, never the Tauri Any event bus',as
 
 test('invoke failures do not expose native error text',async()=>{
  const f=fixture(()=>Promise.reject(new Error('private credential material')));
- assert.equal((await f.fish.getSnapshot()).code,'LOCAL_ERROR');
+ assert.equal((await f.fish.getSnapshot()).code,'IPC_TRANSPORT_ERROR');
+});
+
+test('startup snapshots retry only HOST_STARTING and deduplicate concurrent readers',async()=>{
+ let attempt=0;
+ const f=fixture((_,args)=>Promise.resolve(args.operation==='snapshot' && ++attempt<3 ? {ok:false,code:'HOST_STARTING'} : {ok:true,data:{ready:true}}));
+ const [a,b]=await Promise.all([f.fish.getSnapshot(),f.fish.getSnapshot()]);
+ assert.equal(a.ok,true);assert.equal(b.ok,true);assert.equal(a.data.ready,true);assert.equal(attempt,3);
+});
+
+test('startup retry is bounded and side effects are never replayed',async()=>{
+ const f=fixture(()=>Promise.resolve({ok:false,code:'HOST_STARTING'}));
+ assert.equal((await f.fish.getSnapshot()).code,'HOST_START_TIMEOUT');
+ assert.equal(f.calls.length,40);
+ await f.fish.submitMessage('once');
+ assert.equal(f.calls.filter(c=>c.operation==='submit').length,1);
+});
+
+test('failed snapshot does not retry authorization or IPC errors',async()=>{
+ const f=fixture(()=>Promise.resolve({ok:false,code:'IPC_DENIED'}));
+ assert.equal((await f.fish.getSnapshot()).code,'IPC_DENIED');assert.equal(f.calls.length,1);
 });
 
 test('migration notice keeps endpoint fixed while requiring a new key',async()=>{

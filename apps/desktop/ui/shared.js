@@ -40,6 +40,18 @@
     CURSOR_AHEAD: '本地游标领先于服务端，同步已停止，请核实是否恢复了旧备份。',
     ANIMATION_PLAY_FAILED: '动画无法播放，请检查本地素材。',
     ANIMATION_FILE_INVALID: '动画素材缺失或损坏，请重新核对安装包。',
+    HOST_STARTING: '客户端仍在初始化，请稍后再试。',
+    HOST_START_TIMEOUT: '客户端初始化超时，请退出后重新启动。（HOST_START_TIMEOUT）',
+    IPC_TRANSPORT_ERROR: '界面与本地宿主通信失败，请退出后重新启动。（IPC_TRANSPORT_ERROR）',
+    IPC_DENIED: '本地界面操作校验未通过，请重新启动客户端。（IPC_DENIED）',
+    WINDOW_CHAT_FAILED: '打开或收起对话窗口失败。（WINDOW_CHAT_FAILED）',
+    WINDOW_READING_FAILED: '切换阅读窗口失败，已尝试恢复原窗口。（WINDOW_READING_FAILED）',
+    WINDOW_READING_LAYOUT_TIMEOUT: '阅读窗口布局未能及时同步，请收起后重新展开。（WINDOW_READING_LAYOUT_TIMEOUT）',
+    WINDOW_READING_TARGET_INVALID: '阅读窗口返回的尺寸无效，请重新启动。（WINDOW_READING_TARGET_INVALID）',
+    WINDOW_SETTINGS_FAILED: '打开或收起设置窗口失败。（WINDOW_SETTINGS_FAILED）',
+    WINDOW_MENU_FAILED: '打开人物菜单失败。（WINDOW_MENU_FAILED）',
+    WINDOW_DRAG_FAILED: '启动原生拖动失败，请松开鼠标后重试。（WINDOW_DRAG_FAILED）',
+    WINDOW_THEME_FAILED: '设置已保存，但窗口主题同步失败，请重新启动。（WINDOW_THEME_FAILED）',
     LOCAL_ERROR: '本地操作失败，请重试或检查客户端状态。'
   };
   const requestLabels = {
@@ -94,7 +106,11 @@
       receivedState = true;
       renderState(state);
     });
-    runAction(() => window.fish.getSnapshot(), showError).then(result => {
+    runAction(() => window.fish.getSnapshot(), code => {
+      // A live authoritative state may beat an earlier startup request's error.
+      // Do not let that stale failure leave a warning on a healthy interface.
+      if (!receivedState) showError(code);
+    }).then(result => {
       if (result.ok && !receivedState) renderState(result.data);
     });
   }

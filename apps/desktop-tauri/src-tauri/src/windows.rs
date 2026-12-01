@@ -22,12 +22,14 @@ use windows::Win32::{
         HGDIOBJ, MONITORINFO, MONITOR_DEFAULTTONEAREST, RGN_OR,
     },
     UI::{
+        Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, VK_LBUTTON, VK_RBUTTON},
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::{
-            GetCursorPos, GetForegroundWindow, GetWindowRect, IsIconic, IsWindowVisible,
-            PostMessageW, SetWindowPos, ShowWindow, SWP_NOACTIVATE, SWP_NOZORDER,
-            SW_SHOWNOACTIVATE, WM_ACTIVATE, WM_APP, WM_DISPLAYCHANGE, WM_EXITSIZEMOVE, WM_MOVING,
-            WM_NCDESTROY, WM_SETTINGCHANGE,
+            GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowRect, IsIconic,
+            IsWindowVisible, PostMessageW, SetWindowPos, ShowWindow, HTCAPTION, SM_SWAPBUTTON,
+            SWP_NOACTIVATE, SWP_NOZORDER, SW_SHOWNOACTIVATE, WM_ACTIVATE, WM_APP, WM_DISPLAYCHANGE,
+            WM_EXITSIZEMOVE, WM_MOVING, WM_NCACTIVATE, WM_NCDESTROY, WM_NCLBUTTONDOWN,
+            WM_SETTINGCHANGE,
         },
     },
 };
@@ -155,6 +157,35 @@ fn set_bounds(window: &Window, bounds: Bounds) -> tauri::Result<()> {
     }
     .map_err(|_| native_error())
 }
+fn start_native_drag(window: &Window) -> tauri::Result<()> {
+    // Do not begin a modal drag from a stale queued pointer move after release.
+    let button = if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 {
+        VK_RBUTTON
+    } else {
+        VK_LBUTTON
+    };
+    if unsafe { GetAsyncKeyState(button.0 as i32) } >= 0 {
+        return Ok(());
+    }
+    let mut point = POINT::default();
+    unsafe { GetCursorPos(&mut point) }.map_err(|_| native_error())?;
+    let hwnd = native_handle(window)?;
+    unsafe {
+        // No capture is normal; ReleaseCapture's false return is not an error.
+        let _ = ReleaseCapture();
+        PostMessageW(
+            Some(hwnd),
+            WM_NCLBUTTONDOWN,
+            WPARAM(HTCAPTION as usize),
+            LPARAM(crate::window_messages::caption_coordinates(
+                point.x, point.y,
+            )),
+        )
+        .map_err(|_| native_error())?;
+    }
+    Ok(())
+}
+
 fn show_inactive(window: &Window) -> tauri::Result<()> {
     unsafe {
         let _ = ShowWindow(native_handle(window)?, SW_SHOWNOACTIVATE);
@@ -621,7 +652,7 @@ impl DesktopWindows {
                     // Tao posts WM_NCLBUTTONDOWN and returns before the modal move
                     // starts. Keep the latch until WM_EXITSIZEMOVE or explicit end.
                     // No mutex is held during the native call/message loop.
-                    let result = owner.0.pet.start_dragging();
+                    let result = start_native_drag(&owner.0.pet);
                     if result.is_err() {
                         let mut s = owner.0.state.lock().unwrap();
                         s.drag_armed = false;
@@ -636,9 +667,9 @@ impl DesktopWindows {
     pub fn start_dragging(&self, caller: &str) -> tauri::Result<()> {
         let caller = caller.to_owned();
         self.on_ui(move |owner| match caller.as_str() {
-            "pet" => owner.0.pet.start_dragging(),
-            "chat" => owner.active_chat().start_dragging(),
-            "settings" => owner.0.settings.start_dragging(),
+            "pet" => start_native_drag(&owner.0.pet),
+            "chat" => start_native_drag(&owner.active_chat()),
+            "settings" => start_native_drag(&owner.0.settings),
             _ => Err(local_error("IPC_DENIED")),
         })
     }
@@ -1082,6 +1113,18 @@ unsafe extern "system" fn window_proc(
     if let Some(inner) = weak.upgrade() {
         let owner = DesktopWindows(inner);
         match message {
+            WM_NCACTIVATE => {
+                let transparent =
+                    hwnd.0 as isize == owner.0.pet_hwnd || hwnd.0 as isize == owner.0.compact_hwnd;
+                let paint = crate::window_messages::activation_lparam(
+                    transparent,
+                    IsIconic(hwnd).as_bool(),
+                    lparam.0,
+                );
+                // Preserve Tao's active/focus bookkeeping and Wry's subclass chain.
+                // -1 is the documented DefWindowProc no-NC-repaint argument.
+                return DefSubclassProc(hwnd, message, wparam, LPARAM(paint));
+            }
             WM_MOVING if is_pet && lparam.0 != 0 => {
                 let rect = &mut *(lparam.0 as *mut RECT);
                 let bounds = Bounds::new(
@@ -1106,6 +1149,9 @@ unsafe extern "system" fn window_proc(
                         right: fitted.right(),
                         bottom: fitted.bottom(),
                     };
+                    // WebView2 must still receive NotifyParentWindowPositionChanged
+                    // from Wry's downstream WM_MOVING handler.
+                    let _ = DefSubclassProc(hwnd, message, wparam, lparam);
                     return LRESULT(1);
                 }
             }

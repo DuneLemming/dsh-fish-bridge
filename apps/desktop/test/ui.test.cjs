@@ -575,7 +575,10 @@ for (const outcome of ['rejected', 'throw', 'invalid-target', 'timeout']) {
     if (outcome === 'timeout') for (const callback of [...renderer.timers.values()]) callback();
     assert.equal(button.disabled, false);
     assert.equal(history.scrollTop, 470);
-    assert.equal(renderer.elements.get('notice').textContent, '本地操作失败，请重试或检查客户端状态。');
+    const message = renderer.elements.get('notice').textContent;
+    if (outcome === 'timeout') assert.match(message, /WINDOW_READING_LAYOUT_TIMEOUT/);
+    else if (outcome === 'invalid-target') assert.match(message, /WINDOW_READING_TARGET_INVALID/);
+    else assert.equal(message, '本地操作失败，请重试或检查客户端状态。');
     assert.deepEqual(getCalls(renderer, 'markRead'), []);
   });
 }
@@ -1066,6 +1069,16 @@ test('late snapshot cannot overwrite a newer state publication', async () => {
   assert.equal(renderer.document.documentElement.dataset.theme, 'dark');
   assert.equal(renderer.document.documentElement.dataset.fontSize, 'large');
   assert.equal(renderer.elements.get('messages').children.length, 1);
+});
+
+test('late startup snapshot failure cannot replace an already received healthy state', async () => {
+  let complete;
+  const renderer = await createRenderer('chat', { getSnapshot: () => new Promise(resolve => { complete = resolve; }) });
+  renderer.renderState(createState([{ id: 'live', role: 'assistant', text: '正常状态' }]));
+  complete({ ok: false, code: 'IPC_TRANSPORT_ERROR' });
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(renderer.elements.get('notice').hidden, true);
+  assert.ok(renderer.elements.get('messages').textContent.includes('正常状态'));
 });
 
 test('pet click toggles, drag and cancellation never toggle, unread always opens', async () => {

@@ -7,6 +7,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--exe', required=True)
 parser.add_argument('--metadata', required=True, help='cargo metadata JSON, filtered for Windows')
 parser.add_argument('--channel', choices=['preview', 'stable'], default='preview')
+parser.add_argument('--guide', help='Optional version-specific user guide to include in the package')
 args=parser.parse_args()
 root=Path(__file__).resolve().parent
 exe=Path(args.exe).resolve()
@@ -20,9 +21,9 @@ folder.mkdir()
 shutil.copyfile(exe,folder/'Fish Desktop WebView2.exe')
 for source,name in [(root/'LICENSE','LICENSE'),(root/'validation/WINDOWS-CHECKLIST.md','WINDOWS-CHECKLIST.md')]:
  shutil.copyfile(source,folder/name)
-source_guide=(root/'README.md').read_text()
+source_guide=Path(args.guide).read_text() if args.guide else (root/'README.md').read_text()
 user_guide=source_guide.split('## 已迁移的范围')[0]
-user_guide=user_guide.replace('(../../docs/releases/desktop-v0.2.0.md)', '(https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.0)')
+user_guide=re.sub(r'\(\.\./\.\./docs/releases/(desktop-v[^)]+)\.md\)', r'(https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/\1)', user_guide)
 user_guide+='\n## 实机验证与许可\n\n请按 [Windows 实机清单](WINDOWS-CHECKLIST.md) 检查，不把交叉编译当作运行验收。代码 MIT；角色动画与图标为 CC BY-NC-SA 4.0，完整署名见 [LICENSE](LICENSE)。第三方依赖声明见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。本包没有安装器、自动更新或签名，也不附带系统 WebView2 Runtime。\n'
 (folder/'README.md').write_text(user_guide)
 # Include installed upstream notice/license texts as well as package identities.
@@ -47,7 +48,7 @@ for package in sorted(metadata['packages'],key=lambda p:(p['name'],p['version'])
 channel_note = '用户预览已确认，按授权正式发布；不代表完整 Windows 安全、DPAPI、多屏 DPI 和异常恢复验收。' if args.channel == 'stable' else '迁移预览，尚未完成 Windows 实机验收。'
 (folder/'START-HERE.txt').write_text('Fish Desktop WebView2 '+version+' — Windows '+args.channel+'\n\n'
  + channel_note + '不是离线 Demo：配置有效时会读取真实桥接，发送会进入真实会话。\n'
- '先退出旧客户端并备份 %APPDATA%\\fish-desktop-client，再运行 Fish Desktop WebView2.exe。\n'
+ '先退出旧客户端。WebView2升级备份 %APPDATA%\\fish-desktop-tauri；Electron迁移备份 %APPDATA%\\fish-desktop-client，再运行 Fish Desktop WebView2.exe。\n'
  '需要 Microsoft Edge WebView2 Evergreen Runtime；缺少时从微软官方入口安装：\n'
  'https://developer.microsoft.com/microsoft-edge/webview2/\n\n'
  '新数据：%APPDATA%\\fish-desktop-tauri。旧数据只读导入，不覆盖。无法导入密钥时为原地址重新输入Key，保留pending。\n'
