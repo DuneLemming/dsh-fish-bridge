@@ -27,7 +27,7 @@ async function createApplication(configured = true) {
   class FakeView {
     constructor() { this.webContents = createContents(this); views.push(this); }
     setBackgroundColor(value) { this.backgroundColor = value; }
-    setBounds(bounds) { this.bounds = { ...bounds }; }
+    setBounds(bounds) { this.bounds = { ...bounds }; this.boundsUpdates = (this.boundsUpdates || 0) + 1; }
     getBounds() { return { ...this.bounds }; }
   }
   class FakeWindow extends EventEmitter {
@@ -51,10 +51,10 @@ async function createApplication(configured = true) {
     isDestroyed() { return false; }
     isVisible() { return this.visible; }
     isFocused() { return this.focused; }
-    setBounds(bounds) { this.bounds = { ...bounds }; }
+    setBounds(bounds) { this.bounds = { ...bounds }; this.boundsUpdates = (this.boundsUpdates || 0) + 1; }
     getBounds() { return { ...this.bounds }; }
     getContentBounds() { return this.getBounds(); }
-    setShape(shape) { this.shape = shape; }
+    setShape(shape) { this.shape = shape; this.shapeUpdates = (this.shapeUpdates || 0) + 1; }
     setPosition(x, y) { this.bounds.x = x; this.bounds.y = y; this.emit('move'); }
     setMinimumSize(width, height) { this.minimum = [width, height]; }
     setResizable(value) { this.resizable = value; }
@@ -146,9 +146,50 @@ async function createApplication(configured = true) {
     return handlers.get(channel)({ sender: window.webContents, senderFrame: frame }, payload);
   }
   return { pet, compact, reader, view, settings, invoke, calls, screen, nativeApp: app,
+    drag(action) { return vm.runInContext(`movePet(${JSON.stringify(action)})`, context); },
     get chat() { return view.state?.chatMode === 'reading' ? reader : compact; } };
 
 }
+
+test('hidden compact chat does no geometry work while pet moves and catches up when shown', async () => {
+  const app = await createApplication();
+  const before = app.compact.boundsUpdates || 0;
+  for (let x = 800; x < 900; x++) app.pet.setPosition(x, 700);
+  assert.equal(app.compact.boundsUpdates || 0, before);
+  assert.equal(app.compact.shapeUpdates || 0, 0);
+  await app.invoke('fish:show-chat', app.pet);
+  assert.equal(app.compact.bounds.x, 899 - 384 + 52);
+  assert.equal(app.compact.isVisible(), true);
+});
+
+test('visible companion translation reuses native regions and viewport until geometry changes', async () => {
+  const app = await createApplication();
+  app.pet.setPosition(1000, 700);
+  await app.invoke('fish:show-chat', app.pet);
+  const counts = [app.compact.shapeUpdates, app.pet.shapeUpdates, app.view.boundsUpdates];
+  for (let x = 1001; x < 1050; x++) app.pet.setPosition(x, 700);
+  assert.deepEqual([app.compact.shapeUpdates, app.pet.shapeUpdates, app.view.boundsUpdates], counts);
+  const before = app.compact.boundsUpdates;
+  app.pet.emit('move');
+  assert.equal(app.compact.boundsUpdates, before);
+  app.pet.setPosition(10, 10);
+  assert.ok(app.compact.shapeUpdates > counts[0]);
+});
+
+test('rapid valid drag updates are not capped at 30ms and repeated positions do no native move', async () => {
+  const app = await createApplication();
+  app.pet.setPosition(1000, 700);
+  let cursor = { x: 1000, y: 700 };
+  app.screen.getCursorScreenPoint = () => cursor;
+  app.drag('begin');
+  cursor = { x: 1010, y: 705 }; app.drag('move');
+  cursor = { x: 1020, y: 710 }; app.drag('move');
+  assert.deepEqual(app.pet.getBounds(), { x: 1020, y: 710, width: 136, height: 166 });
+  let moves = 0; app.pet.on('move', () => moves++);
+  app.drag('move'); assert.equal(moves, 0);
+  app.drag('end'); cursor = { x: 1100, y: 800 }; app.drag('move');
+  assert.equal(app.pet.getBounds().x, 1020);
+});
 
 test('startup keeps configured chat hidden; first setup opens only settings', async () => {
   for (const configured of [true, false]) {

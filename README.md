@@ -8,9 +8,9 @@
 [![Code: MIT](https://img.shields.io/badge/Code-MIT-blue)](LICENSE)
 [![Assets: CC BY-NC-SA 4.0](https://img.shields.io/badge/Assets-CC_BY--NC--SA_4.0-orange)](#license)
 
-这是一个 **DSH 插件**，为已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish) 提供独立的 **Windows 桌面宠物互动与聊天入口**，后续计划扩展到更多客户端。桌面连接已有鱼的真实 Home 会话；模型、工具、身份与成长仍由 DSH 和 dsh-fish 负责，不另建一条鱼，也不添加人格、渠道包装、长度提示或动作指令。
+这是一个 **DSH 插件**，为已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish) 提供独立的 **Windows 桌面宠物互动与聊天入口**。当前桌面端使用 Tauri／WebView2，仅面向 Windows；Chrome 扩展、macOS 与移动端暂不开展。桌面连接已有鱼的真实 Home 会话；模型、工具、身份与成长仍由 DSH 和 dsh-fish 负责，不另建一条鱼，也不添加人格、渠道包装、长度提示或动作指令。
 
-**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)** · **[连接客户端](#connect)** · [旧版迁移](#migration) · [技术参考](#reference)
+**[安装插件](#deploy)** · **[下载 Windows 客户端](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)** · **[连接客户端](#connect)** · [Electron 桌面迁移](#desktop-migration) · [桥接旧版迁移](#migration) · [技术参考](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Windows 桌面宠物：明亮主题"></a>
@@ -21,19 +21,26 @@
   <a href="docs/assets/desktop-settings.png"><img src="docs/assets/desktop-settings.png" width="47%" alt="桌面连接与外观设置"></a>
 </p>
 
-以上为此前版本实际客户端界面的**虚构 Demo**，未连接真实服务；尚未更新 0.1.6 的布局与 Markdown 样式，**不是 Windows 实机验收记录**。点击小图可查看原图；客户端 UI 当前为中文。
+以上是**旧 Electron 客户端**实际页面配虚构对话的 Demo，未连接真实服务，且早于 0.1.6 的布局与 Markdown 更新；**不是 WebView2 0.2.0 截图，也不是 Windows 实机验收记录**。点击小图可查看原图；客户端 UI 当前为中文。
 
 ## 下载
 
-正式版本：桥接插件 **0.3.3**、Windows 客户端 **0.1.8**，两者独立版本管理。
+默认 Windows 桌面端为 **Tauri／WebView2 0.2.0**；桥接插件保持 **0.3.3**，两者独立版本管理。本次只发布桌面 ZIP 与校验和，**不重发桥接插件**。
 
-本次修复 DSH 人类消息实时同步，合并请求恢复回复，增加时间分隔、人物持续置顶，以及原生图片／附件发送。两端配套升级和附件反代配置见[会话与附件指南](docs/conversation-attachments.md)。
+- [Fish-Desktop-WebView2-0.2.0-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)：当前 Windows x64 便携客户端，运行 `Fish Desktop WebView2.exe`。
+- [桌面 SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/SHA256SUMS)：仅校验 **desktop-v0.2.0** 的 WebView2 ZIP。
+- [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz)：沿用 **v0.3.3** 已发布的 DSH 插件安装包，使用该 Tag 的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS) 校验。
+- 旧 Electron **0.1.8** 仅作历史／回退参考：[旧 ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip) · [旧版说明](apps/desktop/README.md)。
 
-- [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz)：DSH 插件安装包。
-- [Fish-Desktop-0.1.8-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)：Windows 客户端。
-- [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS)：同时校验本次插件与桌面包。
+两个 Tag 下同名的 `SHA256SUMS` 对应不同产物，**不能拿 v0.3.3 的校验和验证新 WebView2 ZIP**。桌面 [desktop-v0.2.0](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.0) 与插件 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 分开发行，不表示插件已发布到 npm 公共注册表。详见[桌面发布说明](docs/releases/desktop-v0.2.0.md)。
 
-[v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 提供上述三个附件，不表示已发布到 npm 公共注册表。Windows 包未签名，完整 Windows 实机验收仍未完成。
+### 桌面 0.2.0：轻量宿主与原生拖动
+
+- 使用 Windows 原生拖动，达到拖动阈值后不再为每次移动往返 JS／IPC；聊天仍复用同一 WebView，在紧凑与阅读窗口间切换。
+- 正式 ZIP **5,169,736 字节（约 5.17 MB）**，完整解压含许可 **10,727,494 字节（约 10.73 MB）**。不随应用携带 Electron／Chromium／Node，保留本地 UI 与四段动画；这些体积**不包含系统 WebView2 Runtime**，运行时的额外下载、磁盘与内存成本不为零。
+- 保留 0.1.8 的双向会话同步、恢复回复合并、时间分隔、持续人物置顶、图片／附件、未读、Markdown、主题字号和阅读模式。桥接与附件反代配置仍见[会话与附件指南](docs/conversation-attachments.md)。
+
+用户已确认 Tauri／WebView2 预览；这仅声明预览已确认，**不代表 Windows 安全、DPAPI、透明合成、输入法、多屏 DPI 或 SmartScreen 全量验收通过**。包未签名、无自动更新；没有 Windows 实测帧率／CPU／GPU／内存数据，不承诺 60/120fps。
 
 ### 形象能力
 
@@ -47,7 +54,7 @@
 - **设置齿轮移入对话框标题栏**，右键形象和托盘入口保留。
 - 聊天支持常用**安全 Markdown 子集**，默认中号正文行高 **1.5**；不执行 HTML、不加载远程图片、不触发链接导航，超出解析预算时完整保留原文。
 
-上述 0.1.6 界面预览曾由用户验收；本次新增形象能力跳过预览验收，两者均不等于完整 Windows 安全、DPAPI 或多屏 DPI 验收。
+以上是从旧版保留的界面能力，不是 0.2.0 新增项；历史 0.1.6 预览与本次 WebView2 预览确认均不代替完整 Windows 实机验收。
 
 <a id="requirements"></a>
 
@@ -55,10 +62,10 @@
 
 - **精确兼容版本**：Node.js `>=24.9.0`、`@ssamurias/dsh-fish` **1.1.3**、`@deepseek-ai/dsh` **0.2.2-rc.5**。未知版本直接拒绝，不承诺所有更新版本兼容。
 - **已有鱼与 Web 宿主**：鱼已初始化 Home，且与本插件运行于同一 DSH 进程和 Web profile。需要 `webServer`、`connection`、`pluginPackages`、`dshHomePath` 与原生配置编辑服务；缺少所需接口会失败，不猜测路径或接口。服务端部署基于 Debian，不声明支持 DSH Desktop 宿主或纯 headless。
-- **Windows 10/11 x64**：无需安装 Node、DSH 或模型 SDK。完整 Windows 实机验收仍待完成；界面预览验收、离线测试与 Linux 跨平台构建不代替完整安全、DPAPI、透明窗口、多屏 DPI 和 SmartScreen 验证。
+- **Windows 10/11 x64 + Microsoft Edge WebView2 Evergreen Runtime**：无需安装 Node、DSH 或模型 SDK。不能假定每台 Windows 都已有 WebView2；缺失时从[微软官方入口](https://developer.microsoft.com/microsoft-edge/webview2/)安装。完整 Windows 实机验收仍待完成；用户预览确认、离线测试与 Linux 交叉构建不代替安全、DPAPI、透明窗口、输入法、多屏 DPI 和 SmartScreen 验证。
 - **目录与网络**：需要运行 DSH 的用户可访问的现有鱼数据绝对路径，以及自行部署的 HTTPS 入口。插件不会配置 DNS、证书或 Nginx。
 - **Key 等同主人私聊权限**：可以读近期对话并发送消息，鱼仍可使用已授权工具。所有客户端共用固定 Key，重启不变；没有设备级撤销、只读权限或扫码配对。不要分享，也不要与模型 API Key 共用。
-- **访问边界**：一个实例连接一个鱼数据目录的当前 Home 会话；接口返回文本，桌面 0.1.6 支持安全 Markdown 子集。聊天 API 不开放 CORS，并拒绝带 `Origin` 的请求，不能直接用于浏览器扩展。
+- **访问边界**：一个实例连接一个鱼数据目录的当前 Home 会话；原文本接口保留，完整会话／附件按能力协商，桌面支持安全 Markdown 子集。聊天 API 不开放 CORS，并拒绝带 `Origin` 的请求，不能直接用于浏览器扩展。
 
 <a id="deploy"></a>
 
@@ -114,11 +121,22 @@ https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish
 ## 连接 Windows 客户端
 
 1. 在 **设置 → dsh-fish-bridge** 确认桥接已就绪、HTTPS 已部署。owner 按需点击 **查看 Key → 复制 Key**；Key 在 30 秒后或窗口失焦时隐藏。
-2. 完整解压 Windows ZIP，运行 `Fish Desktop.exe`，在独立设置窗口填写已保存的 HTTPS 地址与专用 Key，不带 `Bearer `、空格或换行。
+2. 确认已安装 WebView2 Evergreen Runtime。旧 Electron 用户先按[桌面迁移步骤](#desktop-migration)退出并备份，再完整解压 WebView2 ZIP，运行 `Fish Desktop WebView2.exe`；新连接在独立设置窗口填写 HTTPS 地址与专用 Key，不带 `Bearer `、空格或换行。
 3. 保存连接。客户端使用当前 Windows 用户的 DPAPI 加密保存 Key，不回显已保存 Key；不要截图或分享凭据，粘贴后注意清理剪贴板历史。
 4. 单击形象展开聊天，拖动只移动窗口；Enter 发送，Shift+Enter 换行，中文输入法选词不会发送。可切换阅读窗口、明亮／深色主题与字号。
 
-**使用示例**：先在 DSH Web 与鱼讨论一个 B 站视频，再在桌面发送“刚才的视频，你最在意哪个地方？”。后端校验 Key 与输入，定位当前 Home，将原文交给鱼；Web 与桌面显示同一轮真实对话。会话轮换由服务端重新定位，无需填写 session ID。真正发送会进入鱼的真实经历；连接与读取历史不调用模型。更多操作见[桌面端 README](apps/desktop/README.md)。
+**使用示例**：先在 DSH Web 与鱼讨论一个 B 站视频，再在桌面发送“刚才的视频，你最在意哪个地方？”。后端校验 Key 与输入，定位当前 Home，将原文交给鱼；Web 与桌面显示同一轮真实对话。会话轮换由服务端重新定位，无需填写 session ID。真正发送会进入鱼的真实经历；连接与读取历史不调用模型。更多操作见[WebView2 桌面指南](apps/desktop-tauri/README.md)。
+
+<a id="desktop-migration"></a>
+
+### 从 Electron 0.1.8 迁移与回退
+
+1. 退出旧 Fish Desktop 与其他 WebView2 实例，**退出后完整备份** `%APPDATA%\fish-desktop-client\`。有结果未知的请求时保留原 UUID 与 `progress.json`，先由主人核实；不要让新旧客户端同时处理复制的 pending。
+2. 新程序使用 `%APPDATA%\fish-desktop-tauri\`。首次迁移只读旧连接、偏好和进度，**不覆盖、重命名或删除旧目录**；WebView2 缓存由新应用标识管理，不复用旧 Electron profile。
+3. 旧密钥无法解密时，程序保留原 endpoint 与 pending UUID，设置页提示为**原地址**重新输入 Key，不回退明文。DPAPI 密文不能作为跨机器／跨用户凭据迁移；新配置也不能直接交给旧 Electron 使用。
+4. 未知提交只查询原 UUID，不因升级或重启补发。回退时先退出新客户端、核对两端 pending，再启动旧版；新游标与请求不会自动反向同步旧目录，不能用回退绕过未知结果。
+
+详见[新宿主迁移说明](apps/desktop-tauri/README.md#迁移与回退)。这只迁移 Windows 客户端状态，不搬迁鱼数据或服务端台账；已有桥接 0.3.3 无需因桌面换壳重装。
 
 ## 排障
 
@@ -148,7 +166,7 @@ flowchart LR
     Plugin --> Ledger["私有Key与SQLite台账"]
 ```
 
-`packages/dsh-plugin/` 负责插件、原生设置、HTTP、去重与事件关联；`adapters/` 隔离鱼内部访问；`apps/desktop/` 是无模型 SDK 的薄客户端。标准 bundle 按包名加载，不依赖源码 HMR，不监视私有状态目录。
+`packages/dsh-plugin/` 负责插件、原生设置、HTTP、去重与事件关联；`adapters/` 隔离鱼内部访问；`apps/desktop-tauri/` 是当前无模型 SDK 的 Rust／WebView2 薄客户端，`apps/desktop/` 保留旧 Electron 实现及共用 UI／素材源。标准 bundle 按包名加载，不依赖源码 HMR，不监视私有状态目录；本次换壳不改变服务端架构。
 
 **legacy 耦合仍然存在，不是公共 SDK。** `legacy-fish-1.1.3` 依赖 `home.json`、`instance.json`（会话、进程、目录与心跳）、`.talk-session.lock`、`lib/{guard,identity,turns}.js`、`home/` 与 `fish:identity`，并封装 `dsh-fish/source`、`dsh-fish/busy` 协作约定。未来上游若提供原文投递契约，应新增适配器，不回退到包装提示词的 `/say`。
 
@@ -188,11 +206,11 @@ flowchart LR
 
 管理读取、Key 展示和配置保存均要求宿主信任校验与 owner 身份；保存还要求同源请求。匿名、普通成员、跨站请求及仅持桥接 Bearer Key 的请求均不能取得管理权限。Key 不进入四字段配置、通用配置描述符、前端 bundle、URL 或日志，管理响应不缓存。设置页不负责轮换 Key 或配置反代。
 
-DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访客；共享 owner Cookie 的人无法由插件再区分。Windows 数据位于 `%APPDATA%\fish-desktop-client\`，保留既有包名、appId 与产品名。DPAPI 只保护静态密钥，不防御已控制同一 Windows 用户会话的进程；客户端仅连接配置的 HTTPS 主机，不跟随重定向。
+DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访客；共享 owner Cookie 的人无法由插件再区分。当前 WebView2 客户端业务数据位于 `%APPDATA%\fish-desktop-tauri\`，旧 Electron 数据仍在 `%APPDATA%\fish-desktop-client\`，两者不共用可写状态。DPAPI 只保护静态密钥，不防御已控制同一 Windows 用户会话的进程；客户端仅连接配置的 HTTPS 主机，不跟随重定向。
 
 <a id="migration"></a>
 
-## 从 0.2.x 迁移与维护
+## 桥接插件从 0.2.x 迁移与维护
 
 **从 0.2.x 升级到 0.3.x 涉及配置格式变更。先迁移台账，再首次加载新插件**；不能先让新插件自动创建空状态，再遗弃原有 SQLite。0.3.x 用户可保留配置和 Key 升级到 0.3.3；新版自动新增 `replyMessages` 数据库列。升级前保留完整备份，回退请恢复旧版兼容备份，详见[会话与附件指南](docs/conversation-attachments.md#升级与反代)。
 
@@ -209,7 +227,7 @@ DSH 主人登录链接和签名 Cookie 本身代表 owner，不可分享给访�
 <details>
 <summary>离线 CLI 安装、开发与只读验收</summary>
 
-将插件 `.tgz` 和同次 `SHA256SUMS` 下载到 `/absolute/path/to/fish-bridge-release`，核对插件包显示 `OK` 后，在目标 Web profile 安装：
+将 **v0.3.3** 的插件 `.tgz` 和该 Tag 下的 `SHA256SUMS`（不是 desktop-v0.2.0 的校验和）下载到 `/absolute/path/to/fish-bridge-release`，核对插件包显示 `OK` 后，在目标 Web profile 安装：
 
 ```bash
 cd /absolute/path/to/fish-bridge-release
@@ -219,7 +237,7 @@ dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-brid
 
 校验只覆盖本地已下载文件；离线主机还需具备当前 profile 所需依赖，不借机升级宿主。安装后仍按 Web 设置流程配置，不需手工生成 Key。
 
-源码开发使用 `npm test`、`npm pack --dry-run`、`npm pack`，再将生成的 `.tgz` 安装到隔离 Web profile。当前不支持 `link:` 开发安装，其包解析范围可能无法找到 profile 中的鱼插件。测试使用临时状态和模拟宿主，不向真实鱼发消息。插件打包不构建 Windows；桌面构建及实机清单见[桌面端 README](apps/desktop/README.md#build)。
+源码开发使用 `npm test`、`npm pack --dry-run`、`npm pack`，再将生成的 `.tgz` 安装到隔离 Web profile。当前不支持 `link:` 开发安装，其包解析范围可能无法找到 profile 中的鱼插件。测试使用临时状态和模拟宿主，不向真实鱼发消息。插件打包不构建 Windows；当前桌面构建及实机清单见[WebView2 桌面指南](apps/desktop-tauri/README.md)，旧 Electron 构建仅见[历史参考](apps/desktop/README.md#build)。
 
 如需只读与拒绝路径验收，可解出插件包后执行：
 
@@ -235,14 +253,11 @@ node /absolute/path/to/fish-bridge-release/package/packages/dsh-plugin/smoke.mjs
 
 卸载使用 `dsh plugin --profile web remove dsh-fish-bridge`，清理对应 profile 条目和专用 Nginx include，保留运行态与鱼数据。公开发布只包含源码、公共示例和对应产物；不要上传凭据、运行态、真实会话或本机配置。报告 [GitHub Issues](https://github.com/DuneLemming/dsh-fish-bridge/issues) 前先脱敏。
 
-## 后续方向
+## 当前范围与后续验证
 
-以下为后续开发方向，当前发布尚未包含：
-
-- **更流畅的交互**：重构桌面表现与通信底座，减少状态同步和 IPC 开销，优化消息呈现与交互响应。
-- **更小的安装包**：现有压缩包约 150 MB，主要来自 Electron 运行时；评估轻量运行时与资源打包方案。
-- **浏览器扩展／插件端**：提供浏览器中的陪伴入口，并设计配对、鉴权和最小权限机制。现有 API 仍拒绝 `Origin`，需要配套协议演进。
-- **原生移动端**：复用会话协议，围绕手机的通知、连接恢复和触控交互开发客户端。
+- **Windows 优先**：本轮已改为 Tauri／WebView2 宿主；Chrome 扩展、macOS 与移动端暂不开展，当前也不提供 Linux 桌面包。
+- **实机验证仍有边界**：继续验证透明动画、原生拖动、输入法、DPAPI 迁移、多屏 DPI、附件与未知结果恢复；预览确认不等于完整清单已通过。
+- **性能以实测为准**：不再把轻量宿主列为未来方案，但不从小包体积推导 CPU／GPU、耗电、内存或帧率收益；WebView2 Runtime 的成本需单独计算。
 
 <a id="license"></a>
 

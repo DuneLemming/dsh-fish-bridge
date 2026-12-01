@@ -1,0 +1,7 @@
+{
+  "identifier": "local-windows",
+  "description": "Local bundled Fish pages may subscribe to their own state; all privileged actions are validated Rust commands.",
+  "local": true,
+  "webviews": ["pet", "chat", "settings"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

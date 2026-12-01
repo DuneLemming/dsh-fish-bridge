@@ -1091,6 +1091,25 @@ test('pet click toggles, drag and cancellation never toggle, unread always opens
   assert.equal(renderer.elements.get('error').hidden, true);
 });
 
+test('pet coalesces pointer bursts per animation frame and flushes the final move without stale callbacks', async () => {
+  const renderer = await createRenderer('pet');
+  const pet = renderer.elements.get('pet');
+  const point = { button: 0, pointerId: 1, screenX: 100, screenY: 100 };
+  await pet.dispatch('pointerdown', point);
+  for (let x = 110; x < 160; x++) await pet.dispatch('pointermove', { ...point, screenX: x });
+  assert.deepEqual(getCalls(renderer, 'movePet'), [['begin']]);
+  await renderer.flushFrames();
+  assert.deepEqual(getCalls(renderer, 'movePet'), [['begin'], ['move']]);
+  await pet.dispatch('pointermove', { ...point, screenX: 180 });
+  await pet.dispatch('pointerup', { ...point, screenX: 180 });
+  assert.deepEqual(getCalls(renderer, 'movePet'), [['begin'], ['move'], ['move'], ['end']]);
+  await pet.dispatch('pointerdown', point);
+  await renderer.flushFrames();
+  assert.deepEqual(getCalls(renderer, 'movePet').at(-1), ['begin']);
+  await pet.dispatch('pointercancel', point);
+  assert.equal(getCalls(renderer, 'toggleChat').length, 0);
+});
+
 test('pet state polling does not restart animation and keyboard supports opening', async () => {
   const renderer = await createRenderer('pet');
   renderer.renderState(createState());

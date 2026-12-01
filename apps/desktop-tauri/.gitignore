@@ -1,0 +1,7 @@
+/web/
+/web-assets.json
+/src-tauri/icons/
+/src-tauri/gen/
+/src-tauri/target/
+/dist/
+/validation/*.log

@@ -8,9 +8,9 @@
 [![Code: MIT](https://img.shields.io/badge/Code-MIT-blue)](LICENSE)
 [![Assets: CC BY-NC-SA 4.0](https://img.shields.io/badge/Assets-CC_BY--NC--SA_4.0-orange)](#license)
 
-A **DSH plugin and standalone Windows desktop pet client** for your existing [dsh-fish](https://github.com/mochi-fish/dsh-fish), with more clients planned. Click the character to chat with the fish's existing Home session. DSH and dsh-fish continue to own its identity, tools, models, and growth. The bridge sends your original text without adding a persona, channel wrapper, response-length instruction, or action prompt.
+A **DSH plugin and standalone Windows desktop pet client** for your existing [dsh-fish](https://github.com/mochi-fish/dsh-fish). The current desktop uses Tauri/WebView2 and targets Windows only; Chrome extensions, macOS, and mobile clients are on hold. Click the character to chat with the fish's existing Home session. DSH and dsh-fish continue to own its identity, tools, models, and growth. The bridge sends your original text without adding a persona, channel wrapper, response-length instruction, or action prompt.
 
-**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)** · **[Connect](#connect)** · [Upgrade from 0.2.x](#migration) · [Technical reference](#reference)
+**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)** · **[Connect](#connect)** · [Migrate from Electron](#desktop-migration) · [Bridge upgrade from 0.2.x](#migration) · [Technical reference](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Desktop pet in the light theme"></a>
@@ -21,19 +21,26 @@ A **DSH plugin and standalone Windows desktop pet client** for your existing [ds
   <a href="docs/assets/desktop-settings.png"><img src="docs/assets/desktop-settings.png" width="47%" alt="Separate connection and appearance settings"></a>
 </p>
 
-These screenshots show an earlier client's actual pages with **fictional demo data**, without connecting to a live service. They do not show the 0.1.6 layout or Markdown styling and are **not native Windows acceptance records**. Click an image for the full view. The client UI is currently in Chinese.
+These are actual pages from the **old Electron client** with fictional demo conversations, not connected to a live service. They predate the 0.1.6 layout and Markdown changes and are **neither WebView2 0.2.0 screenshots nor native Windows acceptance records**. Click an image for the full view. The client UI is currently in Chinese.
 
 ## Downloads
 
-Release versions: bridge plugin **0.3.3** and Windows client **0.1.8**, versioned independently.
+The default Windows desktop is **Tauri/WebView2 0.2.0**; the bridge plugin remains **0.3.3**, versioned independently. This desktop release contains only its ZIP and checksums; **the bridge plugin is not republished**.
 
-This release fixes live DSH user-message synchronization, merges recovered replies into chat, adds time separators and persistent pet topmost behavior, and supports native image/file uploads. See the [conversation and attachments guide](docs/conversation-attachments.md#english-summary) for paired upgrades and attachment proxy configuration.
+- [Fish-Desktop-WebView2-0.2.0-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip): current Windows x64 portable client; run `Fish Desktop WebView2.exe`.
+- [Desktop SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/SHA256SUMS): verifies only the WebView2 ZIP under **desktop-v0.2.0**.
+- [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz): the existing DSH plugin from **v0.3.3**; verify it with that tag's [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS).
+- Electron **0.1.8** is retained for historical reference and rollback only: [old ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip) · [legacy guide](apps/desktop/README.md).
 
-- [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz): DSH plugin bundle.
-- [Fish-Desktop-0.1.8-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip): Windows client.
-- [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS): checksums for both release packages.
+The two tags have different artifacts despite sharing the filename `SHA256SUMS`. **The v0.3.3 checksum file cannot verify the new WebView2 ZIP.** Desktop [desktop-v0.2.0](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.0) and plugin [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) are separate releases, not a public npm publication. See the [desktop release notes](docs/releases/desktop-v0.2.0.md#english).
 
-[v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) provides these three assets, not a public npm publication. The Windows package is unsigned; full native Windows acceptance remains outstanding.
+### Desktop 0.2.0: lightweight host and native dragging
+
+- Windows takes over dragging after the movement threshold, rather than sending every movement through JS/IPC. Compact and reading modes still share one chat WebView.
+- The final ZIP is **5,169,736 bytes (about 5.17 MB)**; the complete unpacked package, including licenses, is **10,727,494 bytes (about 10.73 MB)**. The application no longer bundles Electron/Chromium/Node, while retaining the local UI and four animations. These sizes **exclude the system WebView2 Runtime**, whose download, disk, and memory costs are not zero.
+- Retains 0.1.8's two-way conversation sync, merged recovery replies, time separators, persistent pet topmost behavior, images/files, unread indicators, Markdown, themes, font sizes, and reading mode. Bridge and attachment proxy requirements remain in the [conversation and attachments guide](docs/conversation-attachments.md#english-summary).
+
+The user has confirmed the Tauri/WebView2 preview. This confirms the preview only, **not complete Windows security, DPAPI, transparent composition, IME, multi-monitor DPI, or SmartScreen acceptance**. The package is unsigned and has no automatic updates. There are no measured Windows FPS/CPU/GPU/memory results and no 60/120fps promise.
 
 ### Appearance control
 
@@ -47,7 +54,7 @@ The current fish Home can use `fish_get_appearance` to read a text catalogue and
 - The **settings gear moves into the chat title bar**; character context-menu and tray entries remain available.
 - Chat supports a common **safe Markdown subset**, with a default medium-text line height of **1.5**. HTML is not executed, remote images are not loaded, links do not navigate, and content exceeding the parsing budget is preserved in full as text.
 
-The earlier 0.1.6 UI preview was accepted by the user; preview acceptance for the new appearance controls was skipped. Neither establishes full native Windows security, DPAPI, or multi-monitor DPI acceptance.
+These UI capabilities are retained from earlier versions, not new 0.2.0 features. Neither the historical 0.1.6 preview nor confirmation of the WebView2 preview replaces complete native Windows acceptance.
 
 <a id="requirements"></a>
 
@@ -55,10 +62,10 @@ The earlier 0.1.6 UI preview was accepted by the user; preview acceptance for th
 
 - **Exact server versions**: Node.js `>=24.9.0`, `@ssamurias/dsh-fish` **1.1.3**, and `@deepseek-ai/dsh` **0.2.2-rc.5**. Other host or fish versions are rejected pending interface verification.
 - **Existing fish and Web host**: an initialized Home session, in the same DSH process and Web profile as this plugin. The host must provide `webServer`, `connection`, `pluginPackages`, `dshHomePath`, and the native configuration editor. Server deployment is based on Debian; DSH Desktop hosts and pure headless operation are not supported here.
-- **Windows 10/11 x64**: no local Node, DSH, or model SDK is required. Full native Windows acceptance remains outstanding; UI preview acceptance, offline tests, and Linux cross-builds do not establish complete security, DPAPI, native transparency, multi-monitor DPI, or SmartScreen verification.
+- **Windows 10/11 x64 + Microsoft Edge WebView2 Evergreen Runtime**: no local Node, DSH, or model SDK is required. Do not assume WebView2 is installed on every Windows machine; obtain it from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/) if missing. Full native Windows acceptance remains outstanding; user preview confirmation, offline tests, and Linux cross-builds do not establish complete security, DPAPI, native transparency, IME, multi-monitor DPI, or SmartScreen verification.
 - **Directory and network**: an explicit absolute path to the existing fish data on the DSH host, plus an HTTPS endpoint you deploy. The plugin does not configure DNS, certificates, or Nginx.
 - **The Key grants owner-level private-chat access**: it can read recent conversation and send messages, including use of the fish's authorized tools. All clients share one persistent Key that survives restarts. There is no per-device revocation, read-only scope, or QR pairing. Do not share it or reuse a model API key.
-- **Scope**: one instance connects one fish data directory to its current Home session. The API returns text; desktop 0.1.6 supports a safe Markdown subset. The chat API has no CORS support and rejects `Origin`; browser extensions need a future authentication and protocol design.
+- **Scope**: one instance connects one fish data directory to its current Home session. Legacy text routes remain available; full conversation and attachment routes are capability-negotiated, and the desktop supports a safe Markdown subset. The chat API has no CORS support and rejects `Origin`, so it cannot be used directly by a browser extension.
 
 <a id="deploy"></a>
 
@@ -114,11 +121,22 @@ Production state lives under DSH home, configuration is managed by the DSH profi
 ## Connect the Windows client
 
 1. In **Settings → dsh-fish-bridge**, confirm the bridge is ready and HTTPS is deployed. Click **查看 Key → 复制 Key** (Show Key → Copy Key). It hides after 30 seconds or when the window loses focus.
-2. Extract the entire Windows ZIP and run `Fish Desktop.exe`. Enter the saved HTTPS address and dedicated Key in its separate settings window, without `Bearer `, spaces, or newlines.
+2. Ensure WebView2 Evergreen Runtime is installed. Existing Electron users must first exit and back up as described in [desktop migration](#desktop-migration). Extract the entire WebView2 ZIP and run `Fish Desktop WebView2.exe`; for a new connection, enter the HTTPS address and dedicated Key in its separate settings window, without `Bearer `, spaces, or newlines.
 3. Save the connection. The client encrypts the Key using the current Windows user's DPAPI and does not reveal a saved Key. Avoid screenshots of credentials and clear clipboard history after pasting.
 4. Click the character to open chat; dragging only moves the window. Enter sends, Shift+Enter inserts a newline, and IME composition does not submit. Reading mode, light/dark themes, and text sizes are available.
 
-**Example:** discuss a video with the fish in DSH Web, then ask from the desktop, “Which part of that video stayed with you?” The server validates the Key and input, locates the current Home, and submits the original text. Web and desktop share the real conversation. Home rotation is resolved by the server; clients do not choose a session ID. Sending becomes part of the fish's experience; connecting and reading history do not call a model. See the [desktop guide](apps/desktop/README.md).
+**Example:** discuss a video with the fish in DSH Web, then ask from the desktop, “Which part of that video stayed with you?” The server validates the Key and input, locates the current Home, and submits the original text. Web and desktop share the real conversation. Home rotation is resolved by the server; clients do not choose a session ID. Sending becomes part of the fish's experience; connecting and reading history do not call a model. See the [WebView2 desktop guide](apps/desktop-tauri/README.md).
+
+<a id="desktop-migration"></a>
+
+### Migrate from Electron 0.1.8 and roll back
+
+1. Exit the old Fish Desktop and any WebView2 instances, then **back up the entire** `%APPDATA%\fish-desktop-client\` directory. Preserve the original UUID and `progress.json` for an unknown result and have the owner verify it. Never run old and new clients against copied pending state at the same time.
+2. The new application uses `%APPDATA%\fish-desktop-tauri\`. Initial migration reads the old connection, preferences, and progress **without overwriting, renaming, or deleting the old directory**. WebView2 caches use the new application identity, not the Electron profile.
+3. If the old Key cannot be decrypted, the application retains the original endpoint and pending UUID and asks you to re-enter the Key for **that same address**. It never falls back to plaintext. DPAPI ciphertext is not a cross-machine/user credential transfer, and the new configuration cannot be read directly by the old Electron client.
+4. Unknown submissions are queried by their original UUID, never resent after an upgrade or restart. Before rollback, exit the new client and reconcile pending state on both sides. New cursors and requests do not automatically synchronize back to the old directory; rollback must not bypass an unknown outcome.
+
+See the [new host's migration guide](apps/desktop-tauri/README.md#迁移与回退). This migrates only Windows client state, not fish data or the server ledger. An existing bridge 0.3.3 installation does not need reinstalling for the desktop host change.
 
 ## Troubleshooting
 
@@ -148,7 +166,7 @@ flowchart LR
     Plugin --> Ledger["PrivateKey_SQLite"]
 ```
 
-`packages/dsh-plugin/` owns the plugin, settings, HTTP, deduplication, and event correlation. `adapters/` isolates fish internals. `apps/desktop/` is a thin client without a model SDK. The standard bundle loads by package name; production does not watch source or private state for code changes.
+`packages/dsh-plugin/` owns the plugin, settings, HTTP, deduplication, and event correlation. `adapters/` isolates fish internals. `apps/desktop-tauri/` is the current Rust/WebView2 thin client without a model SDK; `apps/desktop/` retains the old Electron implementation and shared UI/assets. The standard bundle loads by package name; production does not watch source or private state for code changes. The desktop host change does not alter the server architecture.
 
 **The legacy adapter still depends on private fish interfaces.** `legacy-fish-1.1.3` uses `home.json`, `instance.json`, `.talk-session.lock`, `lib/{guard,identity,turns}.js`, `home/`, and `fish:identity`, and encapsulates the `dsh-fish/source` and `dsh-fish/busy` conventions. A future upstream original-text submission API should get a new adapter, rather than switching to prompt-wrapped `/say` calls.
 
@@ -188,11 +206,11 @@ States progress through `submitting → accepted → running → completed / fai
 
 Management reads, Key display, and configuration saves require host trust validation and owner identity. Saves additionally require a same-origin browser request. Anonymous users, members, cross-site requests, and bridge Bearer credentials do not get management access. The Key stays out of configuration, generic descriptors, client bundles, URLs, and logs. Management responses are not cached.
 
-DSH owner login links and signed cookies grant owner access; do not share them. The plugin cannot distinguish people sharing the same owner cookie. Windows data remains under `%APPDATA%\fish-desktop-client\`, preserving the existing package name, appId, and product name. DPAPI protects stored credentials, not against a compromised Windows user session. The client connects only to its configured HTTPS host and never follows redirects.
+DSH owner login links and signed cookies grant owner access; do not share them. The plugin cannot distinguish people sharing the same owner cookie. Current WebView2 application data lives under `%APPDATA%\fish-desktop-tauri\`; old Electron data remains under `%APPDATA%\fish-desktop-client\`. They do not share writable state. DPAPI protects stored credentials, not against a compromised Windows user session. The client connects only to its configured HTTPS host and never follows redirects.
 
 <a id="migration"></a>
 
-## Upgrade from 0.2.x and maintain state
+## Upgrade the bridge from 0.2.x and maintain state
 
 **Upgrading from 0.2.x to 0.3.x changes configuration format. Migrate the existing ledger before first enablement.** Do not initialize fresh state and discard the old SQLite database. Existing 0.3.x installations retain configuration and Keys when upgrading to 0.3.3; the bridge adds a `replyMessages` database column automatically. Keep a complete backup before upgrading and restore the old-version backup for rollback. See the [upgrade guide](docs/conversation-attachments.md).
 
@@ -209,7 +227,7 @@ Backups must retain the complete private state. Losing SQLite loses deduplicatio
 <details>
 <summary>Offline CLI installation, development, and read-only checks</summary>
 
-Download the plugin `.tgz` and matching `SHA256SUMS` into `/absolute/path/to/fish-bridge-release`. Confirm the plugin archive reports `OK`, then install into the intended Web profile:
+Download the plugin `.tgz` and `SHA256SUMS` from **v0.3.3** (not desktop-v0.2.0) into `/absolute/path/to/fish-bridge-release`. Confirm the plugin archive reports `OK`, then install into the intended Web profile:
 
 ```bash
 cd /absolute/path/to/fish-bridge-release
@@ -219,7 +237,7 @@ dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-brid
 
 Checksums cover only downloaded files. An offline host must already have the profile's required dependencies. Follow the Web settings flow afterward; do not generate a Key manually.
 
-For development, use `npm test`, `npm pack --dry-run`, and `npm pack`, then install the resulting `.tgz` in an isolated Web profile. `link:` development installs are not currently supported because their resolution scope may not find the profile's fish package. Tests use temporary state and mock host services, without sending messages to a real fish. Plugin packaging does not build Windows; see the [desktop build guide](apps/desktop/README.md#build).
+For development, use `npm test`, `npm pack --dry-run`, and `npm pack`, then install the resulting `.tgz` in an isolated Web profile. `link:` development installs are not currently supported because their resolution scope may not find the profile's fish package. Tests use temporary state and mock host services, without sending messages to a real fish. Plugin packaging does not build Windows; see the [WebView2 desktop guide](apps/desktop-tauri/README.md) for current builds and native checks, or the [historical Electron build reference](apps/desktop/README.md#build).
 
 For read-only and rejection-path checks, extract the plugin and run:
 
@@ -235,14 +253,11 @@ Key rotation is explicit maintenance: disable the bridge, back up the complete s
 
 To uninstall, use `dsh plugin --profile web remove dsh-fish-bridge`, remove the corresponding profile entry and dedicated Nginx include, and retain private state and fish data. Publish only source, public examples, and release artifacts. Redact credentials, real conversations, and local configuration before opening [GitHub Issues](https://github.com/DuneLemming/dsh-fish-bridge/issues).
 
-## Roadmap
+## Current scope and further validation
 
-These are planned directions, not features included in the current release:
-
-- **Smoother interaction**: refactor desktop presentation and communication, reduce state synchronization and IPC overhead, and improve message rendering and responsiveness.
-- **Smaller downloads**: the compressed client is about 150 MB, mostly Electron runtime. Evaluate a lighter runtime and resource packaging.
-- **Browser extension client**: provide a companion inside the browser, with pairing, authentication, and minimum permissions. The current API still rejects `Origin`; this needs protocol work.
-- **Native mobile clients**: reuse the session protocol and build for notifications, connection recovery, and touch interaction.
+- **Windows first**: the host is now Tauri/WebView2. Chrome extensions, macOS, and mobile clients are on hold; no Linux desktop package is provided either.
+- **Native validation has limits**: transparent animations, native dragging, IME, DPAPI migration, multi-monitor DPI, attachments, and unknown-result recovery still need broader native checks. Preview confirmation does not mean the entire checklist passed.
+- **Measure performance separately**: the lightweight host is no longer a future proposal, but a small download does not establish CPU/GPU, power, memory, or frame-rate gains. Account for WebView2 Runtime costs separately.
 
 <a id="license"></a>
 

@@ -1,16 +1,28 @@
-# Fish Desktop · Windows 薄客户端
+# Fish Desktop · 旧 Electron 客户端参考
 
-[返回项目首页](https://github.com/DuneLemming/dsh-fish-bridge) · [English guide](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.3/README_EN.md) · [下载 Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3)
+[返回项目首页](../../README.md) · [English guide](../../README_EN.md) · [当前 WebView2 客户端](../desktop-tauri/README.md) · [旧 Electron Release](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3)
 
-通过 dsh-fish-bridge 连接已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish)，以桌面宠物形象显示真实会话、工作状态与本地透明动画。没有模型 SDK、提示词、人设引擎、预设台词、自动对话、语音或本地监听端口。单击形象展开聊天，拖动只移动窗口，这些操作不产生模型请求。
+> **默认桌面下载已切换为 Tauri／WebView2 0.2.0。** 本目录保留 Electron 源码作为对照与回退，并继续提供共用 UI／素材源；下方 Electron 安装、构建与安全实现只说明历史 **0.1.8**，不能套用于新宿主。
 
-客户端 **0.1.8** 配合桥接 **0.3.3** 提供形象工具和“在琢磨事情”动画。安装与白名单说明见[形象工具指南](../../docs/appearance.md)。
+## 当前默认下载与迁移
 
-本次 **0.1.8**（需桥接 **0.3.3**）新增实时人类消息、时间分隔、图片与文件附件，以及持续人物置顶；恢复回复直接合并到聊天。详见[会话与附件指南](../../docs/conversation-attachments.md)。
+- 下载 [Fish-Desktop-WebView2-0.2.0-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/Fish-Desktop-WebView2-0.2.0-win-x64.zip)，使用 **desktop-v0.2.0** 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.0/SHA256SUMS) 校验；完整解压后运行 `Fish Desktop WebView2.exe`，不是旧版的 `Fish Desktop.exe`。
+- 需要 **Windows 10/11 x64 + Microsoft Edge WebView2 Evergreen Runtime**；缺失时从[微软官方入口](https://developer.microsoft.com/microsoft-edge/webview2/)安装。新包不附带 Chromium／Node，也不包含系统 WebView2 Runtime；运行时的下载、磁盘与内存成本不为零。
+- 桥接保持 **0.3.3**，沿用 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) 已发布的 TGZ；本次不重发插件。**v0.3.3 的 SHA256SUMS** 校验旧插件／Electron 包，**desktop-v0.2.0 的 SHA256SUMS** 只校验新 WebView2 包，不可混用。
+- 新宿主使用 Windows 原生拖动，保留 0.1.8 的会话同步、Markdown、紧凑／阅读模式、四段动画、未读、主题字号与图片／附件能力。详见[新宿主指南](../desktop-tauri/README.md)与[双语发布说明](../../docs/releases/desktop-v0.2.0.md)。
+- **迁移前退出旧、新客户端并备份** `%APPDATA%\fish-desktop-client\`。新业务数据位于 `%APPDATA%\fish-desktop-tauri\`；旧目录仅只读导入，不覆盖、不重命名、不删除。导入包含偏好、连接与进度；旧密钥无法解密时保留原地址和 pending UUID，按设置提示为原地址重新输入 Key，不降级明文。
+- 未知结果仍只查询原 UUID，禁止重发或删除 `progress.json`；不要让新旧客户端同时处理复制的 pending。回退前退出新客户端并核对两端待确认状态，新进度不会反向同步旧目录。
+- 用户已确认 WebView2 预览；**这不代表完整 Windows 安全、DPAPI、透明合成、输入法、多屏 DPI 或 SmartScreen 验收完成**。包未签名、没有自动更新，不建议绕过企业策略；不宣称 60/120fps 或实测 CPU/GPU／内存改善。当前仅 Windows，Chrome 扩展、macOS 与移动端暂不开展。
 
-## 下载与要求
+## 旧 Electron 0.1.8 说明
 
-- 客户端 **0.1.8**，与桥接共同发布的 Tag 为 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3)，配合插件 **0.3.3** 使用；本次同时提供桥接安装包与桌面包。
+旧客户端通过 dsh-fish-bridge 连接已有的 [dsh-fish](https://github.com/mochi-fish/dsh-fish)，以桌面宠物形象显示真实会话、工作状态与本地透明动画。没有模型 SDK、提示词、人设引擎、预设台词、自动对话、语音或本地监听端口。
+
+**0.1.8** 配合桥接 **0.3.3** 提供形象工具、“在琢磨事情”动画、实时人类消息、时间分隔、图片与文件附件，以及持续人物置顶；恢复回复直接合并到聊天。见[形象工具指南](../../docs/appearance.md)与[会话与附件指南](../../docs/conversation-attachments.md)。以下均为旧版参考，不是新 WebView2 的安装说明。
+
+## 旧版下载与要求
+
+- 历史客户端 **0.1.8** 与桥接共同发布于 [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3)，配合插件 **0.3.3** 使用；该历史 Release 同时提供桥接安装包与 Electron 桌面包。
 - 下载 [Fish-Desktop-0.1.8-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip)，使用同一 Tag 下的 [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS) 校验。此 Release 同时包含桥接 TGZ、Windows ZIP 与统一校验和。
 - 面向 **Windows 10/11 x64**，UI 当前为中文；不提供 macOS、Linux 或移动端。桌面无需安装 Node、DSH、鱼插件或模型 SDK。
 - 需要主人已部署鱼桥 HTTPS 服务；精确宿主版本、Web profile 与部署要求见[服务端指南](https://github.com/DuneLemming/dsh-fish-bridge/blob/v0.3.3/README.md#requirements)。
@@ -26,7 +38,7 @@
   <a href="../../docs/assets/desktop-settings.png"><img src="../../docs/assets/desktop-settings.png" width="47%" alt="独立设置"></a>
 </p>
 
-截图来自此前版本的实际 UI，使用虚构演示对话，未连接真实服务；尚未更新本轮布局与 Markdown 样式，也不是 Windows 实机验收记录。
+截图来自旧 Electron 的实际 UI，使用虚构演示对话，未连接真实服务；早于 0.1.6 的布局与 Markdown 更新。它们不是 WebView2 0.2.0 截图，也不是 Windows 实机验收记录。
 
 ## 首次连接
 
@@ -36,7 +48,7 @@
 4. 在密码框粘贴专用 Key，不带 `Bearer `、空格或换行。主进程独立校验 16–4096 个合法 Bearer 字符，服务端继续验证实际 `fish_` Key。不要截图或在聊天中发送 Key，粘贴后注意清理剪贴板历史。
 5. 点击“保存连接”。输入框发起 IPC 后立即清空，失败或关闭设置也不保留输入；已保存 Key 不回传页面。主进程通过 Electron `safeStorage` 使用当前 Windows 用户的 DPAPI 加密保存，不写明文日志。输入期间明文会短暂经过 renderer 和 IPC，清空不等于保证物理擦除内存。
 
-升级保留 `fish-desktop-client` 包名、`world.lemming.fishdesktop` appId、`Fish Desktop` 产品名与既有 `connection.json` 格式。只替换应用文件、不删除用户数据，无需因版本号变化重新输入连接信息。
+旧 Electron 系列升级保留 `fish-desktop-client` 包名、`world.lemming.fishdesktop` appId、`Fish Desktop` 产品名与既有 `connection.json` 格式。**此约定不适用于 WebView2 0.2.0**：新宿主使用不同产品名、应用标识与业务数据目录，必须按本文开头的只读迁移说明操作。
 
 ## 日常操作
 

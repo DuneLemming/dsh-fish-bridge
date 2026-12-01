@@ -12,6 +12,8 @@
   let currentAnimation = null;
   let pointerStart = null;
   let moved = false;
+  let moveScheduled = false;
+  let dragEpoch = 0;
 
   function showError(code) {
     ui.showNotice(document.getElementById('error'), code);
@@ -53,7 +55,12 @@
   function finishDrag(event) {
     if (pointerStart === null || event.pointerId !== pointerStart.id) return;
     const dragged = moved || Math.hypot(event.screenX - pointerStart.x, event.screenY - pointerStart.y) > 4;
+    // Flush the newest cursor position before ending; never lose the last move
+    // when pointerup arrives before the scheduled animation frame.
+    if (moved && event.type === 'pointerup') movePet('move');
     pointerStart = null;
+    moveScheduled = false;
+    dragEpoch += 1;
     movePet('end');
     pet.classList.remove('dragging');
     if (pet.hasPointerCapture(event.pointerId)) pet.releasePointerCapture(event.pointerId);
@@ -64,6 +71,8 @@
     if (event.button !== 0 || pointerStart !== null) return;
     pointerStart = { x: event.screenX, y: event.screenY, id: event.pointerId };
     moved = false;
+    moveScheduled = false;
+    dragEpoch += 1;
     pet.setPointerCapture(event.pointerId);
     movePet('begin');
   });
@@ -72,13 +81,22 @@
     if (Math.hypot(event.screenX - pointerStart.x, event.screenY - pointerStart.y) > 4) moved = true;
     if (!moved) return;
     pet.classList.add('dragging');
-    movePet('move');
+    if (moveScheduled) return;
+    moveScheduled = true;
+    const epoch = dragEpoch;
+    requestAnimationFrame(() => {
+      if (epoch !== dragEpoch) return;
+      moveScheduled = false;
+      if (pointerStart !== null && moved) movePet('move');
+    });
   });
   pet.addEventListener('pointerup', finishDrag);
   pet.addEventListener('pointercancel', finishDrag);
   pet.addEventListener('lostpointercapture', () => {
     if (pointerStart === null) return;
     pointerStart = null;
+    moveScheduled = false;
+    dragEpoch += 1;
     pet.classList.remove('dragging');
     movePet('end');
   });

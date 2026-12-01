@@ -28,6 +28,11 @@ let drag = null;
 let chatMode = 'compact';
 let anchor = 'side';
 let petOccluded = false;
+let positioningChat = false;
+let compactShapeKey = null;
+let petShapeKey = null;
+let cachedChatShapeKey = null;
+let cachedChatShape = [];
 let attachmentOperation = false;
 let submittingMessage = false;
 let uncertainAttachments = null;
@@ -117,14 +122,30 @@ function hardenContents(contents, page) {
 
 function resizeChatView() {
   const bounds = chatWindow.getContentBounds();
-  chatView.setBounds({ x: 0, y: 0, width: bounds.width, height: bounds.height });
+  const previous = chatView.getBounds();
+  if (previous.width !== bounds.width || previous.height !== bounds.height) {
+    chatView.setBounds({ x: 0, y: 0, width: bounds.width, height: bounds.height });
+  }
+}
+
+function chatShape(bounds) {
+  const key = `${bounds.width}:${bounds.height}:${anchor}`;
+  if (cachedChatShapeKey !== key) {
+    cachedChatShape = buildChatShape(bounds, anchor);
+    cachedChatShapeKey = key;
+  }
+  return cachedChatShape;
 }
 
 function syncPetShape() {
+  if (positioningChat) return;
   const bounds = petWindow.getBounds();
   const visible = chatMode === 'compact' && compactWindow.isVisible();
   const chat = compactWindow.getBounds();
-  const shape = visible ? buildPetShape(bounds, chat, buildChatShape(chat, anchor)) : [];
+  // Shape depends on relative geometry, not the two windows' screen location.
+  const key = visible ? `${bounds.width}:${bounds.height}:${chat.x - bounds.x}:${chat.y - bounds.y}:${chat.width}:${chat.height}:${anchor}` : 'uncovered';
+  if (petShapeKey === key) return;
+  const shape = visible ? buildPetShape(bounds, chat, chatShape(chat)) : [];
   const occluded = visible && shape.length === 0;
   // setShape([]) 表示恢复矩形；完全遮盖时隐藏人物，避免重新挡住聊天。
   if (occluded) petWindow.hide();
@@ -133,24 +154,33 @@ function syncPetShape() {
     if (petOccluded) petWindow.showInactive();
   }
   petOccluded = occluded;
+  petShapeKey = key;
 }
 
-function positionChat() {
-  if (!chatWindow || chatMode !== 'compact') return;
+function positionChat(force = false) {
+  if (!chatWindow || chatMode !== 'compact' || (!force && !compactWindow.isVisible())) return false;
   const pet = petWindow.getBounds();
   const area = screen.getDisplayMatching(pet).workArea;
   const placement = placeChat(pet, area);
   const changed = anchor !== placement.anchor;
   anchor = placement.anchor;
-  chatWindow.setBounds(placement.bounds);
-  compactWindow.setShape(buildChatShape(placement.bounds, anchor));
-  resizeChatView();
+  const previous = chatWindow.getBounds();
+  positioningChat = true;
+  try {
+    if (Object.keys(placement.bounds).some(key => previous[key] !== placement.bounds[key])) chatWindow.setBounds(placement.bounds);
+    const shapeKey = `${placement.bounds.width}:${placement.bounds.height}:${anchor}`;
+    if (compactShapeKey !== shapeKey) {
+      compactWindow.setShape(chatShape(placement.bounds));
+      compactShapeKey = shapeKey;
+    }
+    resizeChatView();
+  } finally { positioningChat = false; }
   syncPetShape();
   return changed;
 }
 
 function showChat() {
-  positionChat();
+  positionChat(true);
   chatWindow.show();
   syncPetShape();
   chatWindow.focus();
@@ -206,7 +236,7 @@ function toggleReading() {
     readerWindow.setMinimumSize(Math.min(400, area.width), Math.min(420, area.height));
     anchor = 'side';
     resizeChatView();
-  } else positionChat();
+  } else positionChat(true);
   syncWindowLayers();
   showChat();
   const { width, height } = chatView.getBounds();
@@ -353,16 +383,16 @@ function movePet(action) {
   if (action === 'end') { drag = null; return; }
   const point = screen.getCursorScreenPoint();
   if (action === 'begin') {
-    drag = { point, bounds: petWindow.getBounds(), lastMove: 0, startedAt: Date.now() };
+    drag = { point, bounds: petWindow.getBounds(), startedAt: Date.now() };
     return;
   }
-  if (!drag || Date.now() - drag.lastMove < 30) return;
+  if (!drag) return;
   if (Date.now() - drag.startedAt > 60000) { drag = null; return; }
-  drag.lastMove = Date.now();
   const area = screen.getDisplayNearestPoint(point).workArea;
   const bounds = fitBounds({ ...drag.bounds,
     x: drag.bounds.x + point.x - drag.point.x, y: drag.bounds.y + point.y - drag.point.y }, area);
-  petWindow.setPosition(bounds.x, bounds.y);
+  const current = petWindow.getBounds();
+  if (current.x !== bounds.x || current.y !== bounds.y) petWindow.setPosition(bounds.x, bounds.y);
 }
 
 function editableAttachmentOwner() {
