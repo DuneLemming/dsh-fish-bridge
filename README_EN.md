@@ -10,7 +10,7 @@
 
 A **DSH plugin and standalone Windows desktop pet client** for your existing [dsh-fish](https://github.com/mochi-fish/dsh-fish). The current desktop uses Tauri/WebView2 and targets Windows only; Chrome extensions, macOS, and mobile clients are on hold. Click the character to chat with the fish's existing Home session. DSH and dsh-fish continue to own its identity, tools, models, and growth. The bridge sends your original text without adding a persona, channel wrapper, response-length instruction, or action prompt.
 
-**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip)** · **[Connect](#connect)** · [Migrate from Electron](#desktop-migration) · [Bridge upgrade from 0.2.x](#migration) · [Technical reference](#reference)
+**[Install the plugin](#deploy)** · **[Download Windows client](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.4.0/Fish-Desktop-WebView2-0.3.0-win-x64.zip)** · **[Connect](#connect)** · [Migrate from Electron](#desktop-migration) · [Bridge upgrade from 0.2.x](#migration) · [Technical reference](#reference)
 
 <p>
   <a href="docs/assets/desktop-light.png"><img src="docs/assets/desktop-light.png" width="47%" alt="Desktop pet in the light theme"></a>
@@ -25,25 +25,36 @@ These are actual pages from the **old Electron client** with fictional demo conv
 
 ## Downloads
 
-The default Windows desktop is **Tauri/WebView2 0.2.1**; the bridge plugin remains **0.3.3**, versioned independently. This desktop release contains only its ZIP and checksums; **the bridge plugin is not republished**.
+The paired versions are **Bridge 0.4.0 + Tauri/WebView2 Desktop 0.3.0**, under the shared tag **v0.4.0** with one `SHA256SUMS`. Desktop observation is **Beta**, not a continuous-observation feature.
 
-- [Fish-Desktop-WebView2-0.2.1-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip): current Windows x64 portable client; run `Fish Desktop WebView2.exe`.
-- [Desktop SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/SHA256SUMS): verifies only the WebView2 ZIP under **desktop-v0.2.1**.
-- [dsh-fish-bridge-0.3.3.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz): the existing DSH plugin from **v0.3.3**; verify it with that tag's [SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS).
-- Electron **0.1.8** is retained for historical reference and rollback only: [old ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip) · [legacy guide](apps/desktop/README.md).
+> **Beta: real Windows screen capture has not been tested.** Linux mocks, native-image contracts, and cross-compilation do not replace native Windows acceptance. Installation, plugin reload, and the tool allow-list are separate steps; downloading a package or updating documentation does not grant authorization.
 
-The two tags have different artifacts despite sharing the filename `SHA256SUMS`. **The v0.3.3 checksum file cannot verify the new WebView2 ZIP.** Desktop [desktop-v0.2.1](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/desktop-v0.2.1) and plugin [v0.3.3](https://github.com/DuneLemming/dsh-fish-bridge/releases/tag/v0.3.3) are separate releases, not a public npm publication. See the [desktop release notes](docs/releases/desktop-v0.2.1.md#english).
+- [Fish-Desktop-WebView2-0.3.0-win-x64.zip](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.4.0/Fish-Desktop-WebView2-0.3.0-win-x64.zip): Windows x64 portable client; run `Fish Desktop WebView2.exe`.
+- [dsh-fish-bridge-0.4.0.tgz](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.4.0/dsh-fish-bridge-0.4.0.tgz): matching DSH plugin package, not a claim of publication to the public npm registry.
+- [Shared SHA256SUMS](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.4.0/SHA256SUMS): lists both the TGZ and ZIP above. Do not verify new packages with checksums from older tags.
+- Historical WebView2 **0.2.1**: [old ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/Fish-Desktop-WebView2-0.2.1-win-x64.zip) · [old checksums](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/desktop-v0.2.1/SHA256SUMS) · [release notes](docs/releases/desktop-v0.2.1.md#english).
+- Historical Bridge **0.3.3**: [old plugin](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz) · [old checksums](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/SHA256SUMS). Electron **0.1.8** is retained for historical reference and rollback only: [old ZIP](https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/Fish-Desktop-0.1.8-win-x64.zip) · [legacy guide](apps/desktop/README.md).
 
-### Desktop 0.2.1: startup notices and first-drag fixes
+See the [paired release notes](docs/releases/v0.4.0.md#english). Existing text chat can still use an older bridge, which does not provide desktop observation; the Beta requires both paired versions.
+
+### Single-frame desktop observation Beta
+
+- The local “桌面观察” setting is **off by default and persisted**. Once manually enabled, the fish can call `fish_list_displays`, then choose a display with `fish_read_display` for one fresh image and an optional physical-pixel crop. There is no per-call approval prompt, background image sampling, recording, or automatic wake-up.
+- Display numbers belong to the tool catalogue, **not Windows Settings**. Stable IDs and topology are checked together; relist after device or layout changes. One enabled device lease lasts 10 seconds; each task expires after 25 seconds, with at least 2 seconds between requests. The desktop outputs JPEG up to 8 MiB and a 2560-pixel long edge; host limits may be stricter.
+- **Append** `fish_list_displays` and `fish_read_display` to the fish's existing allow-list, preserving other tools. The exact active provider/model route must declare `image` input. Images are persisted through DSH native-image **tool results**, not owner messages or persona prompts. Text in an image is not a new instruction. Turning the feature off does not delete images already delivered to the session.
+- **Real Windows capture has not been tested.** The Beta requires Windows 10 **2004+**/11 and successful exclusion of every application window. HDR/advanced color, rotation, mirroring/cloning, remote sessions, and indirect virtual displays are unsupported; unknown conditions fail closed, without fallback capture. Linux mocks, native-image contract tests, and cross-compilation do not replace Windows acceptance.
+- Turning it off immediately revokes local capture authorization and cancels in-flight work. “正在停止” remains until native work finishes and the server acknowledges revocation or the conservative lease deadline passes; completion may take longer and is not instantaneous. Already uploaded frames may still complete before server revocation takes effect; earlier disclosure cannot be rolled back. See the [desktop observation guide (Chinese)](docs/desktop-observation.md).
+
+### Desktop 0.2.1: startup notices and first-drag fixes (historical)
 
 - Fixes the generic local-operation error caused by an initial snapshot arriving before the host is ready. Older failed snapshots no longer override a healthy live state.
 - Corrects native drag coordinates and parent-window movement notifications, and suppresses system nonclient repaint for transparent windows. The user confirmed that both reported issues are resolved.
 - Retains the 0.2.0 configuration and data directory: no reset or Key re-entry is needed. Only read-only startup snapshots wait briefly; message submission is never retried.
 
-### 0.2.0 host migration baseline (historical sizes)
+### Existing WebView2 host migration baseline
 
 - Windows takes over dragging after the movement threshold, rather than sending every movement through JS/IPC. Compact and reading modes still share one chat WebView.
-- The 0.2.0 ZIP is **5,169,736 bytes (about 5.17 MB)**; the complete unpacked package, including licenses, is **10,727,494 bytes (about 10.73 MB)**. The application no longer bundles Electron/Chromium/Node, while retaining the local UI and four animations. These sizes **exclude the system WebView2 Runtime**, whose download, disk, and memory costs are not zero.
+- The application does not bundle Electron/Chromium/Node, while retaining the local UI and four animations. It **excludes the system WebView2 Runtime**, whose download, disk, and memory costs are not zero. Current sizes must come from the new build; older figures remain in the [historical release notes](docs/releases/desktop-v0.2.0.md#english).
 - Retains 0.1.8's two-way conversation sync, merged recovery replies, time separators, persistent pet topmost behavior, images/files, unread indicators, Markdown, themes, font sizes, and reading mode. Bridge and attachment proxy requirements remain in the [conversation and attachments guide](docs/conversation-attachments.md#english-summary).
 
 The user has confirmed the Tauri/WebView2 preview. This confirms the preview only, **not complete Windows security, DPAPI, transparent composition, IME, multi-monitor DPI, or SmartScreen acceptance**. The package is unsigned and has no automatic updates. There are no measured Windows FPS/CPU/GPU/memory results and no 60/120fps promise.
@@ -68,7 +79,7 @@ These UI capabilities are retained from earlier versions, not new 0.2.0 features
 
 - **Exact server versions**: Node.js `>=24.9.0`, `@ssamurias/dsh-fish` **1.1.3**, and `@deepseek-ai/dsh` **0.2.2-rc.5**. Other host or fish versions are rejected pending interface verification.
 - **Existing fish and Web host**: an initialized Home session, in the same DSH process and Web profile as this plugin. The host must provide `webServer`, `connection`, `pluginPackages`, `dshHomePath`, and the native configuration editor. Server deployment is based on Debian; DSH Desktop hosts and pure headless operation are not supported here.
-- **Windows 10/11 x64 + Microsoft Edge WebView2 Evergreen Runtime**: no local Node, DSH, or model SDK is required. Do not assume WebView2 is installed on every Windows machine; obtain it from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/) if missing. Full native Windows acceptance remains outstanding; user preview confirmation, offline tests, and Linux cross-builds do not establish complete security, DPAPI, native transparency, IME, multi-monitor DPI, or SmartScreen verification.
+- **Windows 10/11 x64 + Microsoft Edge WebView2 Evergreen Runtime**: this is the existing chat-client baseline. Desktop observation Beta additionally requires **Windows 10 2004+/11**, a supported local display mode, and successful window exclusion; it does not support capture on every Windows 10 installation. No local Node, DSH, or model SDK is required. Do not assume WebView2 is installed on every Windows machine; obtain it from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/) if missing. Full native Windows acceptance remains outstanding; user preview confirmation, offline tests, and Linux cross-builds do not establish complete security, DPAPI, native transparency, IME, multi-monitor DPI, or SmartScreen verification.
 - **Directory and network**: an explicit absolute path to the existing fish data on the DSH host, plus an HTTPS endpoint you deploy. The plugin does not configure DNS, certificates, or Nginx.
 - **The Key grants owner-level private-chat access**: it can read recent conversation and send messages, including use of the fish's authorized tools. All clients share one persistent Key that survives restarts. There is no per-device revocation, read-only scope, or QR pairing. Do not share it or reuse a model API key.
 - **Scope**: one instance connects one fish data directory to its current Home session. Legacy text routes remain available; full conversation and attachment routes are capability-negotiated, and the desktop supports a safe Markdown subset. The chat API has no CORS support and rejects `Origin`, so it cannot be used directly by a browser extension.
@@ -84,7 +95,7 @@ These steps are for a fresh installation. **Existing 0.2.x users must migrate th
 In DSH Web, open **Plugins → Add plugin → Install third-party plugin** (`插件 → 添加插件 → 安装第三方插件`). Enter this direct release asset URL in the package/address field:
 
 ```text
-https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.3.3/dsh-fish-bridge-0.3.3.tgz
+https://github.com/DuneLemming/dsh-fish-bridge/releases/download/v0.4.0/dsh-fish-bridge-0.4.0.tgz
 ```
 
 After installation, click **Enable now** (`立即启用`), refresh the page, and sign in as the **owner**. Open **Settings → dsh-fish-bridge**. No source checkout or manual Key generation is required.
@@ -142,7 +153,7 @@ Production state lives under DSH home, configuration is managed by the DSH profi
 3. If the old Key cannot be decrypted, the application retains the original endpoint and pending UUID and asks you to re-enter the Key for **that same address**. It never falls back to plaintext. DPAPI ciphertext is not a cross-machine/user credential transfer, and the new configuration cannot be read directly by the old Electron client.
 4. Unknown submissions are queried by their original UUID, never resent after an upgrade or restart. Before rollback, exit the new client and reconcile pending state on both sides. New cursors and requests do not automatically synchronize back to the old directory; rollback must not bypass an unknown outcome.
 
-See the [new host's migration guide](apps/desktop-tauri/README.md#迁移与回退). This migrates only Windows client state, not fish data or the server ledger. An existing bridge 0.3.3 installation does not need reinstalling for the desktop host change.
+See the [new host's migration guide](apps/desktop-tauri/README.md#迁移与回退). This migrates only Windows client state, not fish data or the server ledger. Bridge 0.3.3 does not need reinstalling solely for the desktop host change, but this observation Beta requires Bridge 0.4.0.
 
 ## Troubleshooting
 
@@ -218,12 +229,12 @@ DSH owner login links and signed cookies grant owner access; do not share them. 
 
 ## Upgrade the bridge from 0.2.x and maintain state
 
-**Upgrading from 0.2.x to 0.3.x changes configuration format. Migrate the existing ledger before first enablement.** Do not initialize fresh state and discard the old SQLite database. Existing 0.3.x installations retain configuration and Keys when upgrading to 0.3.3; the bridge adds a `replyMessages` database column automatically. Keep a complete backup before upgrading and restore the old-version backup for rollback. See the [upgrade guide](docs/conversation-attachments.md).
+**Upgrading from 0.2.x crosses the configuration change introduced in 0.3.x; an upgrade to 0.4.0 still requires migrating the existing ledger before first enablement.** Do not initialize fresh state and discard SQLite. Existing 0.3.x installations retain their four configuration fields, Key, and ledger when upgrading to 0.4.0; the `replyMessages` column was introduced in 0.3.3, not this release. Disable desktop observation and keep a complete backup before upgrading; restore the old-version backup for rollback. See the [upgrade guide](docs/conversation-attachments.md).
 
 1. Ensure the fish and bridge have no running, queued, or uncertain requests. Verify unknown results in DSH Web. Disable the old bridge through plugin management and confirm its listener and SQLite database are closed. If the host requires a restart, wait for all shared DSH sessions to become idle.
 2. Back up the complete private state, profile configuration, and proxy configuration with encryption. Retain `api-key`, `bridge.sqlite`, and any `bridge.sqlite-wal` / `bridge.sqlite-shm`; copying only an open SQLite main file is insufficient.
-3. Move the complete state to **`DSH_HOME/dsh-fish-bridge`** before enabling 0.3.3. Preserve access for the DSH user, directory mode `0700`, and Key mode `0600`. Do not overwrite an existing target or share this directory between running instances.
-4. Replace `adapter.root` with `fishRoot`; keep `publicUrl`, `port`, and `timeZone`; remove `adapter`, `stateDir`, and `keyFile`. Install 0.3.3 with only the [four fields](#deploy), then check the saved settings, original Key, and event cursor.
+3. Move the complete state to **`DSH_HOME/dsh-fish-bridge`** before enabling 0.4.0. Preserve access for the DSH user, directory mode `0700`, and Key mode `0600`. Do not overwrite an existing target or share this directory between running instances.
+4. Replace `adapter.root` with `fishRoot`; keep `publicUrl`, `port`, and `timeZone`; remove `adapter`, `stateDir`, and `keyFile`. Install 0.4.0 with only the [four fields](#deploy), then check the saved settings, original Key, and event cursor.
 5. Move any Nginx include out of the source directory into the system configuration directory, update the reference, validate, and reload. **The fish's own data stays in place.**
 
 Backups must retain the complete private state. Losing SQLite loses deduplication and event cursors. Fish identity and full history remain in fish data and DSH home; the bridge ledger is not the authoritative fish history. Restart reconciles outcomes without resending.
@@ -233,12 +244,12 @@ Backups must retain the complete private state. Losing SQLite loses deduplicatio
 <details>
 <summary>Offline CLI installation, development, and read-only checks</summary>
 
-Download the plugin `.tgz` and `SHA256SUMS` from **v0.3.3** (not desktop-v0.2.1) into `/absolute/path/to/fish-bridge-release`. Confirm the plugin archive reports `OK`, then install into the intended Web profile:
+Download the plugin `.tgz` and shared `SHA256SUMS` from **v0.4.0** into `/absolute/path/to/fish-bridge-release`. Confirm the plugin archive reports `OK`, then install into the intended Web profile. Checksums from older tags do not verify these packages:
 
 ```bash
 cd /absolute/path/to/fish-bridge-release
 sha256sum --check --ignore-missing SHA256SUMS
-dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.3.3.tgz --ignore-scripts
+dsh plugin --profile web add /absolute/path/to/fish-bridge-release/dsh-fish-bridge-0.4.0.tgz --ignore-scripts
 ```
 
 Checksums cover only downloaded files. An offline host must already have the profile's required dependencies. Follow the Web settings flow afterward; do not generate a Key manually.

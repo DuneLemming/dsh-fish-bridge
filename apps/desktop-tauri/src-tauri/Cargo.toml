@@ -1,6 +1,6 @@
 [package]
 name = "fish-desktop-tauri"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.93"
 description = "Windows WebView2 desktop client for Fish Bridge"
@@ -25,9 +25,12 @@ base64 = "0.22"
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 fish-core = { path = "../crates/fish-core" }
 fish-store = { path = "../crates/fish-store" }
+fish-capture = { path = "../crates/fish-capture" }
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls", "stream", "json"] }
+tokio-util = { version = "0.7", features = ["rt"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_System_Threading", "Win32_Security"] }
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_System_Threading", "Win32_Security", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
 
 [features]
 default = ["custom-protocol"]

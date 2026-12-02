@@ -221,6 +221,37 @@ test('chat and settings apply all persisted font sizes from snapshots and state 
   }
 });
 
+test('desktop observation is default hidden on legacy host and toggles only through authoritative native state', async () => {
+  const legacy = await createRenderer('settings');
+  legacy.renderState(createState());
+  assert.equal(legacy.elements.get('desktop-observation-section').hidden, true);
+  const calls = [];
+  const renderer = await createRenderer('settings', { setDesktopObservation: async enabled => { calls.push(enabled); return { ok: true }; } });
+  renderer.renderState(createState([], { desktopObservation: { enabled: false, state: 'disabled', error: null } }));
+  const button = renderer.elements.get('desktop-observation-toggle');
+  assert.equal(renderer.elements.get('desktop-observation-section').hidden, false);
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  await button.dispatch('click');
+  assert.deepEqual(calls, [true]);
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  renderer.renderState(createState([], { desktopObservation: { enabled: true, state: 'ready', error: null } }));
+  assert.equal(button.getAttribute('aria-pressed'), 'true');
+  await button.dispatch('click'); assert.deepEqual(calls,[true,false]);
+});
+
+test('desktop observation badge distinguishes allowed from taking one frame without restarting animation', async () => {
+  const renderer=await createRenderer('pet');
+  renderer.renderState(createState());
+  assert.equal(renderer.elements.get('observation-indicator').hidden,true);
+  renderer.renderState(createState([], { desktopObservation: {enabled:true,state:'ready'} }));
+  assert.equal(renderer.elements.get('observation-indicator').textContent,'可看屏幕');
+  renderer.renderState(createState([], { desktopObservation: {enabled:true,state:'capturing'} }));
+  assert.equal(renderer.elements.get('observation-indicator').textContent,'正在看一帧');
+  assert.equal(renderer.elements.get('animation').plays,1);
+  await renderer.elements.get('observation-indicator').dispatch('click');
+  assert.deepEqual(getCalls(renderer,'showSettings'),[[]]);
+});
+
 test('font size validation rejects missing and unknown values without a default fallback', async () => {
   for (const name of ['chat', 'settings']) {
     const renderer = await createRenderer(name);

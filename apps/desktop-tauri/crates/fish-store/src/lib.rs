@@ -60,6 +60,14 @@ pub struct Preferences {
     pub font_size: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ObservationSettings {
+    pub version: u32,
+    pub enabled: bool,
+    pub client_id: String,
+}
+
 /// Safe for host snapshots; no secrets or user directory paths are included.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -123,6 +131,29 @@ impl Store {
     }
     fn path(&self, name: &str) -> PathBuf {
         self.directory.join(name)
+    }
+
+    pub fn load_observation(&self, initial_client_id: &str) -> Result<ObservationSettings> {
+        let _guard=self.lock()?;
+        if let Some(value)=read_json(&self.path("desktop-observation.json"))? {
+            let settings:ObservationSettings=serde_json::from_value(value).map_err(|_|ClientError::new("OBSERVATION_CONFIG_INVALID"))?;
+            if settings.version!=1 { return Err(ClientError::new("OBSERVATION_CONFIG_INVALID")); }
+            validate_uuid(&settings.client_id)?;
+            return Ok(settings);
+        }
+        let settings=ObservationSettings{version:1,enabled:false,client_id:validate_uuid(initial_client_id)?};
+        write_json(&self.path("desktop-observation.json"),&settings)?;
+        Ok(settings)
+    }
+
+    pub fn save_observation(&self, enabled: bool, client_id: &str) -> Result<ObservationSettings> {
+        let _guard=self.lock()?;
+        let settings=ObservationSettings{version:1,enabled,client_id:validate_uuid(client_id)?};
+        if let Some(value)=read_json(&self.path("desktop-observation.json"))? {
+            if value["clientId"]!=settings.client_id { return Err(ClientError::new("OBSERVATION_ID_MISMATCH")); }
+        }
+        write_json(&self.path("desktop-observation.json"),&settings)?;
+        Ok(settings)
     }
 
     pub fn load_config(&self) -> Result<Option<Config>> {

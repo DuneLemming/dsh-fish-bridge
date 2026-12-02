@@ -25,9 +25,10 @@ use windows::Win32::{
         Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, VK_LBUTTON, VK_RBUTTON},
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::{
-            GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowRect, IsIconic,
-            IsWindowVisible, PostMessageW, SetWindowPos, ShowWindow, HTCAPTION, SM_SWAPBUTTON,
-            SWP_NOACTIVATE, SWP_NOZORDER, SW_SHOWNOACTIVATE, WM_ACTIVATE, WM_APP, WM_DISPLAYCHANGE,
+            GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowDisplayAffinity,
+            GetWindowRect, IsIconic, IsWindowVisible, PostMessageW, SetWindowDisplayAffinity,
+            SetWindowPos, ShowWindow, HTCAPTION, SM_SWAPBUTTON, SWP_NOACTIVATE, SWP_NOZORDER,
+            SW_SHOWNOACTIVATE, WDA_EXCLUDEFROMCAPTURE, WM_ACTIVATE, WM_APP, WM_DISPLAYCHANGE,
             WM_EXITSIZEMOVE, WM_MOVING, WM_NCACTIVATE, WM_NCDESTROY, WM_NCLBUTTONDOWN,
             WM_SETTINGCHANGE,
         },
@@ -673,6 +674,38 @@ impl DesktopWindows {
             _ => Err(local_error("IPC_DENIED")),
         })
     }
+    /// Exclude every top-level app window before observation can advertise readiness.
+    /// On older Windows this flag degrades to black rectangles; do not silently use it.
+    pub fn exclude_from_capture(&self) -> tauri::Result<()> {
+        self.on_ui(|owner| {
+            let mut version = windows::Win32::System::SystemInformation::OSVERSIONINFOW::default();
+            version.dwOSVersionInfoSize = std::mem::size_of_val(&version) as u32;
+            unsafe { windows::Wdk::System::SystemServices::RtlGetVersion(&mut version) }
+                .ok()
+                .map_err(|_| local_error("CAPTURE_EXCLUSION_UNAVAILABLE"))?;
+            if version.dwMajorVersion < 10 || version.dwBuildNumber < 19041 {
+                return Err(local_error("CAPTURE_EXCLUSION_UNAVAILABLE"));
+            }
+            for window in [
+                &owner.0.pet,
+                &owner.0.compact,
+                &owner.0.reader,
+                &owner.0.settings,
+            ] {
+                let hwnd = native_handle(window)?;
+                unsafe { SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE) }
+                    .map_err(|_| local_error("CAPTURE_EXCLUSION_UNAVAILABLE"))?;
+                let mut value = 0u32;
+                unsafe { GetWindowDisplayAffinity(hwnd, &mut value) }
+                    .map_err(|_| local_error("CAPTURE_EXCLUSION_UNAVAILABLE"))?;
+                if value != WDA_EXCLUDEFROMCAPTURE.0 {
+                    return Err(local_error("CAPTURE_EXCLUSION_UNAVAILABLE"));
+                }
+            }
+            Ok(())
+        })
+    }
+
     pub fn begin_quit(&self) {
         self.0.quitting.store(true, Ordering::Release);
     }

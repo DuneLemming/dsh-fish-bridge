@@ -280,13 +280,17 @@ pub fn validate_capabilities(data: Option<&Value>) -> Result<Option<Value>> {
         m.get("conversation").and_then(Value::as_u64) == Some(2),
         "INVALID_RESPONSE",
     )?;
+    let desktop = match m.get("desktopObservation") {
+        None => None,
+        Some(value) => { require(value.as_u64() == Some(1), "INVALID_RESPONSE")?; Some(1u64) }
+    };
     let a = m
         .get("attachments")
         .ok_or_else(|| ClientError::new("INVALID_RESPONSE"))?;
     if a.is_null() {
-        return Ok(Some(
-            serde_json::json!({"conversation":2,"attachments":null}),
-        ));
+        let mut value=serde_json::json!({"conversation":2,"attachments":null});
+        if let Some(version)=desktop { value["desktopObservation"]=Value::from(version); }
+        return Ok(Some(value));
     }
     let am = obj(a, "INVALID_RESPONSE")?;
     let mut out = serde_json::Map::new();
@@ -315,9 +319,9 @@ pub fn validate_capabilities(data: Option<&Value>) -> Result<Option<Value>> {
         "INVALID_RESPONSE",
     )?;
     out.insert("imageMediaTypes".into(), Value::Array(types.clone()));
-    Ok(Some(
-        serde_json::json!({"conversation":2,"attachments":Value::Object(out)}),
-    ))
+    let mut value=serde_json::json!({"conversation":2,"attachments":Value::Object(out)});
+    if let Some(version)=desktop { value["desktopObservation"]=Value::from(version); }
+    Ok(Some(value))
 }
 fn message_metadata(m: &Map<String, Value>) -> Result<Map<String, Value>> {
     let mut out = Map::new();

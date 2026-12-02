@@ -136,7 +136,7 @@ test('apply恢复旧桌面请求、注册设置与事件、鉴权监听、正常
   t.after(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
   await apply(ctx, fixture.config);
   assert.deepEqual(reads, [fixture.sessionId]);
-  assert.deepEqual([...tools.keys()], ['fish_get_appearance', 'fish_set_appearance']);
+  assert.deepEqual([...tools.keys()], ['fish_get_appearance', 'fish_set_appearance', 'fish_list_displays', 'fish_read_display']);
   const appearanceTool = tools.get('fish_set_appearance');
   assert.equal(appearanceTool.options.when({ agent: undefined, signal: new AbortController().signal }), false);
   assert.equal(routes.size, 3);

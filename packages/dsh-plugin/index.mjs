@@ -8,6 +8,7 @@ import { createBridge } from './bridge.mjs';
 import { createHttpServer } from './http.mjs';
 import { registerSettings } from './settings.mjs';
 import { registerAppearanceTools } from './appearance-tools.mjs';
+import { registerDesktopTools } from './desktop-tools.mjs';
 
 export { loadConfig } from './config.mjs';
 export const name = 'dsh-fish-bridge';
@@ -28,7 +29,7 @@ export async function apply(ctx, input) {
   const state = initializeState(ctx);
   if (config === null) {
     registerSettings(ctx, { input, state, ready: false, canConfigure: () => true, beginConfiguration: () => () => {} });
-    ctx.logger.info('fish-bridge 0.3.3: 等待在 DSH 设置中完成桌面连接配置，未启动聊天端口');
+    ctx.logger.info('fish-bridge 0.4.0: 等待在 DSH 设置中完成桌面连接配置，未启动聊天端口');
     return;
   }
   const adapter = await loadFishAdapter(ctx, config.adapter);
@@ -42,8 +43,10 @@ export async function startBridge(ctx, input, config, state, adapter) {
   const server = createHttpServer(bridge, store, state.key, ctx.logger);
   let disposed = false;
   let disposeTools = () => {};
+  let disposeDesktopTools = () => {};
   ctx.effect(() => async () => {
     disposed = true;
+    disposeDesktopTools();
     disposeTools();
     bridge.dispose();
     try {
@@ -53,6 +56,7 @@ export async function startBridge(ctx, input, config, state, adapter) {
     }
   }, 'fish-bridge.shutdown');
   disposeTools = registerAppearanceTools(ctx, adapter, bridge);
+  disposeDesktopTools = registerDesktopTools(ctx, adapter, bridge.desktop);
   for (const sessionId of new Set(store.listUnsettled().map(record => record.sessionId))) {
     const snapshot = await ctx.sessionQuery.readSession(sessionId);
     tracker.reconcileSession(sessionId, snapshot.events);
@@ -78,5 +82,5 @@ export async function startBridge(ctx, input, config, state, adapter) {
   server.on('error', bridge.recordFailure);
   registerSettings(ctx, { input, state, ready: true,
     canConfigure: () => !disposed && store.listUnsettled().length === 0, beginConfiguration: bridge.beginConfiguration });
-  ctx.logger.info(`fish-bridge 0.3.3: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
+  ctx.logger.info(`fish-bridge 0.4.0: 127.0.0.1:${config.port}，Bearer 鉴权已启用`);
 }

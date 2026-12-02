@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
 
     function validateInfo(value) {
       if (!hasFields(value, ['version', 'ready', 'fishRoot', 'publicUrl', 'port', 'timeZone', 'adapter', 'stateDir']) ||
-          value.version !== '0.3.3' || value.adapter !== 'legacy-fish-1.1.3' || typeof value.ready !== 'boolean' ||
+          value.version !== '0.4.0' || value.adapter !== 'legacy-fish-1.1.3' || typeof value.ready !== 'boolean' ||
           typeof value.stateDir !== 'string' || !value.stateDir.startsWith('/') || value.stateDir.includes('\0') ||
           !Number.isInteger(value.port) || value.port < 1024 || value.port > 65535 ||
           typeof value.timeZone !== 'string' || !value.timeZone) throw new Error('桌面连接设置响应格式不正确。');

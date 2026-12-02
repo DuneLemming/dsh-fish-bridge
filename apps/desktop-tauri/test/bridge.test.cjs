@@ -27,7 +27,7 @@ test('adapter retains every established fish method without generic OS access', 
   const f=fixture();
   const desktop=fs.readFileSync(path.join(root,'../desktop/preload.cjs'),'utf8');
   const methods=[...desktop.matchAll(/^  (\w+):/gm)].map(m=>m[1]);
-  assert.deepEqual(Object.keys(f.fish).sort(),methods.sort());
+  assert.deepEqual(Object.keys(f.fish).sort(),[...methods,'setDesktopObservation'].sort());
   assert.ok(Object.isFrozen(f.fish));
   assert.equal(Object.getOwnPropertyDescriptor(f.window,'fish').writable,false);
   assert.doesNotMatch(source,/invoke\(['"](?:plugin:(?:fs|shell|http)|read_file|execute)/);

@@ -79,6 +79,7 @@
     showChat: () => invoke('show-chat'), toggleChat: () => invoke('toggle-chat'), hideChat: () => invoke('hide-chat'),
     toggleReading: () => invoke('reading'), showSettings: () => invoke('show-settings'), hideSettings: () => invoke('hide-settings'),
     setTheme: theme => invoke('theme', theme), setFontSize: size => invoke('font-size', size),
+    setDesktopObservation: enabled => invoke('desktop-observation', enabled),
     markRead: revision => invoke('read', revision), showMenu: () => invoke('menu'), quitApplication: () => invoke('quit'),
     movePet: action => {
       if (action === 'begin') nativeDragStarted = false;

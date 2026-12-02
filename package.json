@@ -1,6 +1,6 @@
 {
   "name": "dsh-fish-bridge",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/DuneLemming/dsh-fish-bridge.git"
@@ -27,6 +27,7 @@
     "README_EN.md",
     "docs/appearance.md",
     "docs/conversation-attachments.md",
+    "docs/desktop-observation.md",
     "LICENSE"
   ],
   "scripts": {

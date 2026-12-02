@@ -12,6 +12,10 @@
   let initialized = false;
   let localNotice = null;
   let updatingPreferences = false;
+  let observationEnabled = false;
+  let updatingObservation = false;
+  const observationButton = document.getElementById('desktop-observation-toggle');
+  const observationStates = { disabled: '已关闭', waiting: '等待连接', unsupported: '服务端不支持', listing: '检查显示器', ready: '已允许 · 等待鱼调用', capturing: '正在取一帧', uploading: '正在返回图片', stopping: '正在停止', error: '暂不可用' };
 
   function showNotice(code) {
     localNotice = code;
@@ -51,6 +55,17 @@
     ui.setText(document.getElementById('request-status'), state.lastRequest === null ? '无' : ui.getRequestStatus(state.lastRequest.status));
     ui.setText(document.getElementById('diagnostic-notice'), state.notice === null ? '无' : state.notice);
     ui.showNotice(noticeLabel, localNotice === null ? state.notice : localNotice);
+    const observation = state.desktopObservation;
+    document.getElementById('desktop-observation-section').hidden = !observation || typeof window.fish.setDesktopObservation !== 'function';
+    if (observation) {
+      observationEnabled = observation.enabled === true;
+      observationButton.setAttribute('aria-pressed', String(observationEnabled));
+      ui.setText(observationButton, observationEnabled ? '关闭桌面观察' : '开启桌面观察');
+      ui.setText(document.getElementById('desktop-observation-status'), observationStates[observation.state] || '暂不可用');
+      const error = document.getElementById('desktop-observation-error');
+      error.hidden = !observation.error;
+      ui.setText(error, observation.error ? '暂无法提供画面，请检查屏幕模式、锁屏状态或重试连接。错误码：' + observation.error : '');
+    }
   }
 
   async function configureConnection(event) {
@@ -95,6 +110,13 @@
       for (const button of preferenceButtons) button.disabled = false;
     }
   }
+
+  observationButton.addEventListener('click', async () => {
+    if (updatingObservation || typeof window.fish.setDesktopObservation !== 'function') return;
+    updatingObservation = true; observationButton.disabled = true;
+    try { await ui.runAction(() => window.fish.setDesktopObservation(!observationEnabled), showNotice); }
+    finally { updatingObservation = false; observationButton.disabled = false; }
+  });
 
   document.getElementById('connection-form').addEventListener('submit', configureConnection);
   document.getElementById('close-settings').addEventListener('click', () => {

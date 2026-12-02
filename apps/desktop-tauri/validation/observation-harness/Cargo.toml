@@ -1,0 +1,21 @@
+[package]
+name = "fish-observation-harness"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.93.1"
+publish = false
+
+# Standalone Linux validation crate: never build the Tauri/WebView host.
+[workspace]
+
+[dependencies]
+# Direct external dependencies match src-tauri/Cargo.lock at harness creation.
+# Cargo.lock pins the complete graph; CI must use --locked.
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+tokio = { version = "=1.54.1", features = ["sync", "time", "rt-multi-thread", "macros"] }
+tokio-util = { version = "=0.7.20", features = ["rt"] }
+uuid = { version = "=1.29.3", features = ["v4"] }
+reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls", "stream", "json"] }
+fish-core = { path = "../../crates/fish-core" }
+fish-capture = { path = "../../crates/fish-capture" }

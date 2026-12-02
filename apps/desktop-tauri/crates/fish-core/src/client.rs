@@ -231,7 +231,7 @@ impl Client {
         } else {
             "auto"
         };
-        json!({"configured":true,"baseUrl":self.api.base_url(),"sessionId":self.session_id,"cursor":self.cursor,"connected":self.connected,"busy":self.busy,"pendingRequestId":self.pending_request_id,"appearancePose":pose,"attachmentsSupported":self.capabilities.as_ref().and_then(|c|c.get("attachments")).map(|a|!a.is_null()).unwrap_or(false),"sendingAttachments":self.sending_attachments,"attachmentProgress":self.attachment_progress,"messages":self.messages,"lastRequest":self.last_request,"notice":self.notice,"unreadCount":self.unread_ids.len(),"unreadRevision":self.unread_revision,"historyReady":self.initialized})
+        json!({"configured":true,"baseUrl":self.api.base_url(),"sessionId":self.session_id,"cursor":self.cursor,"connected":self.connected,"busy":self.busy,"pendingRequestId":self.pending_request_id,"appearancePose":pose,"attachmentsSupported":self.capabilities.as_ref().and_then(|c|c.get("attachments")).map(|a|!a.is_null()).unwrap_or(false),"desktopObservationSupported":self.capabilities.as_ref().and_then(|c|c["desktopObservation"].as_u64())==Some(1),"sendingAttachments":self.sending_attachments,"attachmentProgress":self.attachment_progress,"messages":self.messages,"lastRequest":self.last_request,"notice":self.notice,"unreadCount":self.unread_ids.len(),"unreadRevision":self.unread_revision,"historyReady":self.initialized})
     }
     /// Seed a freshly constructed endpoint's revision above the UI's previous
     /// owner. Never use this to lower or replace a live conversation revision.

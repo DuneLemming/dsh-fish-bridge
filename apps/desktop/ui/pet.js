@@ -21,6 +21,12 @@
 
   function renderState(state) {
     ui.applyTheme(state.theme);
+    const observation = state.desktopObservation;
+    const indicator = document.getElementById('observation-indicator');
+    indicator.hidden = !observation?.enabled;
+    const capturing = ['capturing', 'uploading'].includes(observation?.state);
+    indicator.dataset.active = String(capturing);
+    ui.setText(indicator, capturing ? '正在看一帧' : observation?.state === 'error' ? '看屏暂不可用' : '可看屏幕');
     pet.setAttribute('aria-expanded', String(state.chatVisible));
     unreadButton.hidden = state.unreadCount === 0;
     unreadButton.setAttribute('aria-label', `打开 ${state.unreadCount} 条未读回复`);
@@ -110,5 +116,6 @@
   pet.addEventListener('contextmenu', event => { event.preventDefault(); ui.runAction(() => window.fish.showMenu(), showError); });
   animation.addEventListener('error', () => showError('ANIMATION_FILE_INVALID'));
   unreadButton.addEventListener('click', () => ui.runAction(() => window.fish.showChat(), showError));
+  document.getElementById('observation-indicator').addEventListener('click', () => ui.runAction(() => window.fish.showSettings(), showError));
   ui.observeState(renderState, showError);
 })();

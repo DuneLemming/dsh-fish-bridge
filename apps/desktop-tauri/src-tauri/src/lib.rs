@@ -1,5 +1,6 @@
 #![cfg(windows)]
 mod geometry;
+mod observation;
 mod thumbnail;
 mod window_messages;
 mod windows;
@@ -43,6 +44,9 @@ struct Runtime {
     wake: tokio::sync::Notify,
     quitting: AtomicBool,
     recovery_required: AtomicBool,
+    observation: observation::Observation,
+    observation_id: String,
+    observation_mutation: AtomicBool,
 }
 struct Mutation<'a>(&'a AtomicBool);
 impl Drop for Mutation<'_> {
@@ -68,6 +72,7 @@ impl Runtime {
             value["migration"] = serde_json::to_value(migration).unwrap_or(Value::Null);
         }
         drop(p);
+        value["desktopObservation"] = self.observation.snapshot();
         if let Some(fields) = self.windows.snapshot_fields().as_object() {
             for (key, field) in fields {
                 value[key] = field.clone();
@@ -130,8 +135,16 @@ impl Runtime {
                 p.uncertain = None;
             }
         }
+        let observation_session = if core["connected"] == true {
+            core["sessionId"].as_str().map(str::to_string)
+        } else {
+            None
+        };
+        let observation_supported = core["desktopObservationSupported"] == true;
         p.core = core;
         drop(p);
+        self.observation
+            .sync_session(observation_session, observation_supported);
         self.publish();
     }
     fn attach(self: &Arc<Self>, client: &mut Client) {
@@ -207,7 +220,9 @@ fn authorize(webview: &Webview, operation: &str, payload: &Value) -> Result<()> 
     )?;
     let allowed: &[&str] = match operation {
         "snapshot" => &["pet", "chat", "settings"],
-        "configure" | "theme" | "font-size" | "quit" | "hide-settings" => &["settings"],
+        "configure" | "theme" | "font-size" | "quit" | "hide-settings" | "desktop-observation" => {
+            &["settings"]
+        }
         "submit"
         | "read"
         | "cancel-attachment-upload"
@@ -315,6 +330,7 @@ async fn execute(
         }
         "quit" => {
             state.quitting.store(true, Ordering::Release);
+            state.observation.clear_connection();
             if let Some(cancel) = state
                 .cancel
                 .lock()
@@ -349,6 +365,40 @@ async fn execute(
                 client.mark_read(revision)?;
             }
             return Ok(Value::Null);
+        }
+        "desktop-observation" => {
+            let enabled = payload
+                .as_bool()
+                .ok_or_else(|| ClientError::new("INVALID_INPUT"))?;
+            state
+                .observation_mutation
+                .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                .map_err(|_| ClientError::new("BUSY"))?;
+            let _guard = Mutation(&state.observation_mutation);
+            let store = state.store.clone();
+            let id = state.observation_id.clone();
+            if !enabled {
+                state.observation.revoke();
+                // Persist revocation while awaiting native teardown, not afterwards.
+                // A driver that stalls must not leave the next launch enabled.
+                let (stopped, saved) = tokio::join!(
+                    state.observation.set_enabled(false),
+                    tauri::async_runtime::spawn_blocking(move || store.save_observation(false, &id))
+                );
+                saved.map_err(|_| ClientError::new("STORAGE_WRITE_FAILED"))??;
+                stopped.map_err(|_| ClientError::new("OBSERVATION_STOP_FAILED"))?;
+            } else {
+                tauri::async_runtime::spawn_blocking(move || store.save_observation(true, &id))
+                    .await
+                    .map_err(|_| ClientError::new("STORAGE_WRITE_FAILED"))??;
+                state
+                    .observation
+                    .set_enabled(true)
+                    .await
+                    .map_err(|_| ClientError::new("OBSERVATION_UNAVAILABLE"))?;
+            }
+            state.publish();
+            return Ok(state.observation.snapshot());
         }
         "theme" | "font-size" => {
             let _guard = state.begin_mutation()?;
@@ -441,6 +491,7 @@ async fn configure(state: &Arc<Runtime>, payload: Value) -> Result<Value> {
             *lock = None;
             *state.cancel.lock().unwrap_or_else(|e| e.into_inner()) = None;
             state.recovery_required.store(true, Ordering::Release);
+            state.observation.clear_connection();
             let mut snapshot = state
                 .presentation
                 .lock()
@@ -470,6 +521,10 @@ async fn configure(state: &Arc<Runtime>, payload: Value) -> Result<Value> {
         .migration = store.load_migration()?;
     let snapshot = lock.as_ref().unwrap().snapshot();
     drop(lock);
+    state
+        .observation
+        .set_connection(config.base_url.clone(), config.key.clone())
+        .map_err(|_| ClientError::new("OBSERVATION_UNAVAILABLE"))?;
     state.accept_core(snapshot);
     state.wake.notify_one();
     Ok(json!({"baseUrl":base}))
@@ -718,7 +773,8 @@ pub fn run() {
                 Some(url) => store.load_progress(url)?,
                 None => None,
             };
-            let client = match config {
+            let observation_settings = store.load_observation(&uuid::Uuid::new_v4().to_string())?;
+            let client = match &config {
                 Some(config) => Some(Client::new(
                     &config.base_url,
                     &config.key,
@@ -733,6 +789,27 @@ pub fn run() {
                 .as_ref()
                 .map(Client::snapshot)
                 .unwrap_or_else(|| initial_snapshot(migration.as_ref(), progress.as_ref()));
+            let observation_app = app.handle().clone();
+            let exclusion_windows = windows.clone();
+            let observation = observation::Observation::new(
+                observation_settings.enabled,
+                observation_settings.client_id.clone(),
+                Arc::new(move |_| {
+                    if let Some(runtime) = observation_app.try_state::<Arc<Runtime>>() {
+                        runtime.publish();
+                    }
+                }),
+                Arc::new(move || {
+                    exclusion_windows
+                        .exclude_from_capture()
+                        .map_err(|_| "permission_denied".to_string())
+                }),
+            );
+            if let Some(config) = &config {
+                observation
+                    .set_connection(config.base_url.clone(), config.key.clone())
+                    .map_err(std::io::Error::other)?;
+            }
             let state = Arc::new(Runtime {
                 app: app.handle().clone(),
                 windows,
@@ -750,6 +827,9 @@ pub fn run() {
                 wake: tokio::sync::Notify::new(),
                 quitting: AtomicBool::new(false),
                 recovery_required: AtomicBool::new(false),
+                observation,
+                observation_id: observation_settings.client_id,
+                observation_mutation: AtomicBool::new(false),
             });
             if let Some(mut client) = client {
                 state.attach(&mut client);
@@ -757,6 +837,7 @@ pub fn run() {
             }
             app.manage(state.clone());
             state.publish();
+            state.observation.start();
             start_polling(state);
             Ok(())
         })
@@ -783,6 +864,7 @@ pub fn run() {
         if let tauri::RunEvent::ExitRequested { .. } = event {
             if let Some(state) = app.try_state::<Arc<Runtime>>() {
                 state.quitting.store(true, Ordering::Release);
+                state.observation.clear_connection();
                 if let Some(cancel) = state
                     .cancel
                     .lock()

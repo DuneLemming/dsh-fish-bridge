@@ -90,7 +90,7 @@ function turn(seq, number, end = false) {
 test('未配置附件service明确禁用能力，v2纯文本仍可发送', async t => {
   const f = fixture(t);
   delete f.ctx.fileUploads;
-  assert.deepEqual(f.bridge.getStatus().capabilities, { conversation: 2, attachments: null });
+  assert.deepEqual(f.bridge.getStatus().capabilities, { conversation: 2, attachments: null, desktopObservation: 1 });
   await assert.rejects(f.upload(), errorIs(503, 'attachments_unavailable'));
   assert.equal((await f.bridge.submitConversationMessage(f.body())).status, 'accepted');
 });

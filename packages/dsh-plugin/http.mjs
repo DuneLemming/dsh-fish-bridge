@@ -29,6 +29,13 @@ export function createHttpServer(bridge, store, key, logger) {
         const route = conversation ? url.pathname.replace('/conversation/', '/') : url.pathname;
         if (route !== '/fish/v1/events' && url.search) failRequest(400, 'query_forbidden');
         bridge.requireHome();
+        if (!conversation && request.method === 'POST' && (route === '/fish/v1/desktop/poll' || route === '/fish/v1/desktop/result')) {
+          if (!bridge.desktop) failRequest(503, 'desktop_unavailable');
+          timeout = setTimeout(() => { abort(); request.destroy(); }, 15000);
+          timeout.unref();
+          const body = await readBody(request);
+          return sendJson(response, 200, route.endsWith('/poll') ? bridge.desktop.poll(body) : bridge.desktop.result(body));
+        }
         if (!conversation && request.method === 'DELETE' && route.startsWith('/fish/v1/attachments/')) {
           if (request.headers['transfer-encoding'] !== undefined || (request.headers['content-length'] !== undefined && request.headers['content-length'] !== '0')) failRequest(400, 'body_forbidden');
           return sendJson(response, 200, bridge.discardAttachment(route.slice('/fish/v1/attachments/'.length), request.headers));
@@ -41,6 +48,11 @@ export function createHttpServer(bridge, store, key, logger) {
           if (binaryInflight >= 2) failRequest(429, 'upload_busy');
           binaryInflight++;
           try {
+            if (upload && route.startsWith('/fish/v1/attachments/desktop/')) {
+              if (!bridge.desktop) failRequest(503, 'desktop_unavailable');
+              const requestId = route.slice('/fish/v1/attachments/desktop/'.length);
+              return sendJson(response, 201, await bridge.desktop.upload(requestId, request.headers, request.iterator({ destroyOnReturn: false }), controller.signal));
+            }
             if (upload) {
               const uploadId = route.slice('/fish/v1/attachments/'.length);
               return sendJson(response, 201, await bridge.uploadAttachment(uploadId, request.headers, request.iterator({ destroyOnReturn: false }), controller.signal));

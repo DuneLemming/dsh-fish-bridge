@@ -4,6 +4,7 @@ import { conversationHistory } from './conversation.mjs';
 import { createUploads, knownAttachmentRejection } from './uploads.mjs';
 import { describeRequest } from './store.mjs';
 import { createAppearanceState } from './appearance.mjs';
+import { createDesktopObservation } from './desktop-observation.mjs';
 
 export function createBridge(ctx, config, adapter, store, tracker) {
   let submitting = false;
@@ -11,6 +12,7 @@ export function createBridge(ctx, config, adapter, store, tracker) {
   let fault = null;
   let lastSessionId = null;
   const appearance = createAppearanceState();
+  const desktop = createDesktopObservation({ requireHome });
   const uploads = createUploads(ctx, adapter, requireHome);
   tracker.setAdapter?.(adapter);
 
@@ -18,6 +20,7 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     if (fault) failRequest(503, 'bridge_unhealthy');
     const home = adapter.readHome();
     appearance.syncHome(home.sessionId);
+    desktop.syncHome(home.sessionId);
     if (home.sessionId !== lastSessionId) {
       store.appendEvent(`home:${randomUUID()}`, { kind: 'session', sessionId: home.sessionId });
       lastSessionId = home.sessionId;
@@ -55,10 +58,10 @@ export function createBridge(ctx, config, adapter, store, tracker) {
     const home = requireHome();
     expireRequests();
     const busy = adapter.getBusy(home.sessionId);
-    return { version: 1, build: '0.3.3', sessionId: home.sessionId,
+    return { version: 1, build: '0.4.0', sessionId: home.sessionId,
       busy: submitting || store.hasActive() || busy, cursor: store.getCursor(),
       appearance: appearance.snapshot(home.sessionId),
-      capabilities: { conversation: 2, attachments: uploads.capabilities() } };
+      capabilities: { conversation: 2, attachments: uploads.capabilities(), desktopObservation: 1 } };
   }
 
   async function getHistory() {
@@ -228,7 +231,7 @@ export function createBridge(ctx, config, adapter, store, tracker) {
 
   return { requireHome, recordFailure, observeEvent, getStatus, getHistory, submitMessage, getRequest, beginConfiguration,
     getConversationHistory, getConversationRequest, submitConversationMessage, uploadAttachment, discardAttachment: uploads.discard, readAttachment: uploads.read,
-    getAppearance, setAppearance, dispose() { uploads.dispose(); appearance.dispose(); },
+    getAppearance, setAppearance, desktop, dispose() { desktop.dispose(); uploads.dispose(); appearance.dispose(); },
     getBusy: sessionId => {
       expireRequests();
       return sessionId === lastSessionId && (submitting || store.hasActive());
